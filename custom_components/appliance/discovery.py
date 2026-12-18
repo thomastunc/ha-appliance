@@ -145,16 +145,18 @@ ALERT_KEYS: dict[str, tuple[str, ...]] = {
     "lg_thinq": ("rinse_refill", "machine_clean_reminder"),
 }
 
-# Home Connect event sensors and which of them are not alerts.
+# Home Connect event sensors. Most are alerts (salt low, clean the filter);
+# these are notices, worth showing but not a problem.
 HC_EVENT_OPTIONS = {"confirmed", "off", "present"}
-HC_NON_ALERT_EVENTS = {
-    "program_finished",
+HC_NOTICE_EVENTS = {
     "program_aborted",
     "preheat_finished",
     "regular_preheat_finished",
     "alarm_clock_elapsed",
     "drying_process_finished",
 }
+# Already told by the state itself.
+HC_SKIPPED_EVENTS = {"program_finished"}
 HC_OPTION_ROLE_KEYS = {"setpoint_temperature", "start_in_relative"}
 
 # Layer 3: keywords, for integrations without a profile.
@@ -197,6 +199,7 @@ class Discovered:
     roles: dict[Role, str] = field(default_factory=dict)
     program_options: list[str] = field(default_factory=list)
     alerts: list[str] = field(default_factory=list)
+    notices: list[str] = field(default_factory=list)
     device_class: ApplianceDeviceClass | None = None
 
 
@@ -277,8 +280,9 @@ def discover(hass: HomeAssistant, device_id: str | None) -> Discovered:
 
         # Alerts
         if entry.platform == "home_connect" and entry.domain == "sensor" and set(_options(entry)) == HC_EVENT_OPTIONS:
-            if key not in HC_NON_ALERT_EVENTS and not disabled:
-                found.alerts.append(entry.entity_id)
+            if disabled or key in HC_SKIPPED_EVENTS:
+                continue
+            (found.notices if key in HC_NOTICE_EVENTS else found.alerts).append(entry.entity_id)
             continue
         if (
             entry.domain == "binary_sensor" and entry.original_device_class == "problem"

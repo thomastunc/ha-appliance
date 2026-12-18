@@ -38,6 +38,16 @@ jobs:
           done
           exit $missing
 
+  frontend:
+    name: Frontend syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: node --check custom_components/appliance/frontend/appliance.js
+
   tests:
     name: Tests
     runs-on: ubuntu-latest

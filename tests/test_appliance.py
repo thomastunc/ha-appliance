@@ -112,8 +112,9 @@ async def test_discovery_matches_home_connect(hass: HomeAssistant) -> None:
         "finish_time", "progress", "door", "remote_start", "delayed_start",
     }
     assert found.program_options == ["switch.keuken_vaatwasser_halve_lading", "switch.keuken_vaatwasser_vario_speed"]
-    # Disabled alert skipped, "program finished" is not an alert.
+    # Disabled alert skipped, "program finished" is left to the state.
     assert found.alerts == ["sensor.vaatwasser_zout_bijna_op"]
+    assert found.notices == []
 
 
 async def test_flow_creates_entity_on_existing_device(hass: HomeAssistant) -> None:
@@ -219,12 +220,17 @@ async def test_oven_picks_up_temperature_when_it_appears(hass: HomeAssistant) ->
     a("button", "keuken_oven_programma_pauzeren", "pause_program", "unknown")
     a("button", "keuken_oven_programma_hervatten", "resume_program", "unavailable")
     a("sensor", "keuken_oven_huidige_temperatuur_in_de_oven", "oven_current_cavity_temperature", "21", {"unit_of_measurement": "°C"})
+    a("sensor", "oven_voorverwarming_voltooid", "preheat_finished", "present", {"options": EVENT}, caps={"options": EVENT})
+    a("sensor", "oven_programma_voltooid", "program_finished", "off", {"options": EVENT}, caps={"options": EVENT})
 
     assert discover(hass, device.id).device_class == "oven"
     await _create(hass, device.id)
     state = hass.states.get("appliance.oven")
     assert state.state == "idle"
     assert state.attributes["current_temperature"] == 21
+    assert state.attributes["notices"] == ["sensor.oven_voorverwarming_voltooid"]
+    assert state.attributes["active_notices"] == ["sensor.oven_voorverwarming_voltooid"]
+    assert state.attributes["alerts"] == []
     assert F.TARGET_TEMPERATURE not in F(state.attributes["supported_features"])
     assert F.PAUSE | F.RESUME in F(state.attributes["supported_features"])
 

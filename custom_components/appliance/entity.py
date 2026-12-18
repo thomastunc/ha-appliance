@@ -32,6 +32,8 @@ from .const import (
     POWER_OFF_OPTIONS,
     POWER_ON_OPTIONS,
     ATTR_ACTIVE_ALERTS,
+    ATTR_ACTIVE_NOTICES,
+    ATTR_NOTICES,
     ATTR_ACTIVE_PROGRAM,
     ATTR_ALERTS,
     ATTR_CURRENT_TEMPERATURE,
@@ -240,6 +242,7 @@ class ApplianceEntity(Entity):
         self.roles: dict[Role, str] = {}
         self.program_options: list[str] = []
         self.alerts: list[str] = []
+        self.notices: list[str] = []
         self._unsub_states = None
         self._attr_device_info = self._build_device_info(entry)
         self._resolve()
@@ -267,10 +270,11 @@ class ApplianceEntity(Entity):
         self.roles = roles
         self.program_options = self._explicit_options or (found.program_options if found else [])
         self.alerts = self._explicit_alerts or (found.alerts if found else [])
+        self.notices = found.notices if found else []
         self._attr_supported_features = self._features()
 
     def _tracked(self) -> list[str]:
-        return sorted({*self.roles.values(), *self.program_options, *self.alerts})
+        return sorted({*self.roles.values(), *self.program_options, *self.alerts, *self.notices})
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to the underlying entities."""
@@ -312,9 +316,9 @@ class ApplianceEntity(Entity):
             return
         if entry is None and entity_id not in self._tracked():
             return
-        before = (dict(self.roles), list(self.program_options), list(self.alerts))
+        before = (dict(self.roles), list(self.program_options), list(self.alerts), list(self.notices))
         self._resolve()
-        if before != (self.roles, self.program_options, self.alerts):
+        if before != (self.roles, self.program_options, self.alerts, self.notices):
             self._subscribe()
             self.async_write_ha_state()
 
@@ -475,6 +479,12 @@ class ApplianceEntity(Entity):
         attrs[ATTR_ACTIVE_ALERTS] = [
             entity_id
             for entity_id in self.alerts
+            if (s := self.hass.states.get(entity_id)) is not None and s.state in ALERT_ACTIVE
+        ]
+        attrs[ATTR_NOTICES] = list(self.notices)
+        attrs[ATTR_ACTIVE_NOTICES] = [
+            entity_id
+            for entity_id in self.notices
             if (s := self.hass.states.get(entity_id)) is not None and s.state in ALERT_ACTIVE
         ]
         return attrs

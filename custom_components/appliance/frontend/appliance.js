@@ -62,6 +62,7 @@
     alert: "M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z",
     chevron: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",
     check: "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
+    bell: "M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21",
     dishwasher: "M7,2H17A2,2 0 0,1 19,4V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V4A2,2 0 0,1 7,2M7,4V8H17V4H7M8,5H10V7H8V5M7,10V20H17V10H7M12,11A4,4 0 0,1 16,15A4,4 0 0,1 12,19A4,4 0 0,1 8,15A4,4 0 0,1 12,11Z",
     stove: "M4,3H20A2,2 0 0,1 22,5V20A2,2 0 0,1 20,22H4A2,2 0 0,1 2,20V5A2,2 0 0,1 4,3M4,5V8H20V5H4M6,6H8V7H6V6M10,6H12V7H10V6M4,10V20H20V10H4M6,12H18V18H6V12Z",
     washer: "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z",
@@ -445,6 +446,8 @@
     .alert { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px;
              background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent); font-size: 14px; }
     .alert svg { color: var(--warning-color, #ffa600); flex: none; }
+    .alert.notice { background: color-mix(in srgb, var(--ap-color) 14%, transparent); }
+    .alert.notice svg { color: var(--ap-color); }
     h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
     .picker { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
               height: 52px; padding: 0 12px 0 16px; border-radius: 14px; font-size: 16px; text-align: left;
@@ -666,7 +669,7 @@
     // ------------------------------------------------------------------ render
     _tracked(hass, s) {
       const a = s.attributes;
-      const ids = [...Object.values(a.entities || {}), ...(a.program_options || []), ...(a.alerts || [])];
+      const ids = [...Object.values(a.entities || {}), ...(a.program_options || []), ...(a.alerts || []), ...(a.notices || [])];
       return ids.map((id) => hass.states[id]?.last_updated).join("|");
     }
     _refresh(force = false) {
@@ -715,6 +718,7 @@
       return `<div class="body">
         ${this._hero(hass, s)}
         ${(a.active_alerts || []).map((id) => `<div class="alert">${icon("alert", 20)}<span>${esc(entityName(hass, s, id))}</span></div>`).join("")}
+        ${(a.active_notices || []).map((id) => `<div class="alert notice">${icon("bell", 20)}<span>${esc(entityName(hass, s, id))}</span></div>`).join("")}
         ${this._actions(hass, s)}
         ${has(s, F.SELECT_PROGRAM) && !off ? this._programs(hass, s, active) : ""}
         ${!has(s, F.SELECT_PROGRAM) && active && a.program ? this._programs(hass, s, true) : ""}
@@ -876,7 +880,7 @@
 
     _entities(hass, s) {
       const a = s.attributes;
-      const ids = [...new Set([...Object.values(a.entities || {}), ...(a.program_options || []), ...(a.alerts || [])])];
+      const ids = [...new Set([...Object.values(a.entities || {}), ...(a.program_options || []), ...(a.alerts || []), ...(a.notices || [])])];
       if (!ids.length) return "";
       return `<details ${this._entitiesOpen ? "open" : ""}><summary>${esc(t(hass, "entities"))} (${ids.length}) ${icon("chevron", 18)}</summary><div class="rows">${ids.map((id) =>
         `<div class="r"><button class="link" data-more="${esc(id)}">${esc(entityName(hass, s, id))}</button><span class="val">${esc(hass.states[id] ? stateLabel(hass, hass.states[id]) : "—")}</span></div>`).join("")}</div></details>`;

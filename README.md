@@ -49,7 +49,7 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 **One entity** with a normalised state:
 `off` · `idle` · `ready` · `delayed_start` · `running` · `paused` · `action_required` · `finished` · `aborting` · `error`
 
-**Attributes:** program, program list, finish time, remaining time, elapsed time, progress, door, current and target temperature, remote start allowed, delayed start, program options, active alerts, and the linked entities.
+**Attributes:** program, program list, finish time, remaining time, elapsed time, progress, door, current and target temperature, remote start allowed, delayed start, program options, alerts (salt low, clean the filter) and notices (preheating done, timer elapsed), and the linked entities.
 
 **Services:**
 
@@ -130,7 +130,7 @@ data:
 
 ## Notes
 
-- **Home Connect** creates some entities only after a program is selected, such as the oven setpoint. With *Keep matching new entities automatically* on, they are picked up when they appear. Starting remotely needs **remote start** enabled on the appliance; the dialog tells you when it isn't. Alerts like *Salt nearly empty* are disabled by default in Home Connect, so enable them on the device page.
+- **Home Connect** creates some entities only after a program is selected, such as the oven setpoint. With *Keep matching new entities automatically* on, they are picked up when they appear. Starting remotely needs **remote start** enabled on the appliance; the dialog tells you when it isn't. Alerts and notices like *Salt nearly empty* or *Preheating finished* are disabled by default in Home Connect, so enable them on the device page; Appliance picks them up by itself.
 - Appliance is set up as a helper, because it adds its own entity type. You can find it under both *Integrations* and *Helpers*.
 - `appliance` is not a core domain, so Assist, Google Assistant and Alexa don't know it.
 - Durations (such as an oven's cooking time) are shown in minutes or h:mm and step per 5 minutes; tap the value to type it.
