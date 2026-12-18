@@ -181,6 +181,13 @@ async def test_states_and_services(hass: HomeAssistant) -> None:
     assert state.attributes["progress"] == 37
     assert 94 * 60 <= state.attributes["remaining_time"] <= 95 * 60
 
+    # Starting again while it runs is refused with a clear message.
+    from homeassistant.exceptions import ServiceValidationError as _SVE
+    import pytest as _pytest
+
+    with _pytest.raises(_SVE, match="already_running|already running"):
+        await hass.services.async_call(DOMAIN, "start", {"entity_id": "appliance.vaatwasser"}, blocking=True)
+
     # Power off while idle reads as off.
     hass.states.async_set("sensor.keuken_vaatwasser_status", "ready")
     hass.states.async_set("switch.keuken_vaatwasser_aan_uit", "off")

@@ -7,7 +7,7 @@
   if (window.__applianceFrontendLoaded) return;
   window.__applianceFrontendLoaded = true;
 
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const F = {
     START: 1, PAUSE: 2, RESUME: 4, STOP: 8, SELECT_PROGRAM: 16, PROGRESS: 32,
     TARGET_TEMPERATURE: 64, CURRENT_TEMPERATURE: 128, DELAYED_START: 256, TURN_ON_OFF: 512,
@@ -70,7 +70,7 @@
   const icon = (name, size = 24) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${MDI[name] || MDI.appliance}"/></svg>`;
   const classIcon = (dc) =>
-    ({ dishwasher: "dishwasher", oven: "stove", cooktop: "stove", washer: "washer", dryer: "washer", washer_dryer: "washer" })[dc] || "appliance";
+    ({ dishwasher: "dishwasher", oven: "stove", microwave: "stove", cooktop: "stove", washer: "washer", dryer: "washer", washer_dryer: "washer" })[dc] || "appliance";
 
   // ---------------------------------------------------------------- helpers
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -184,7 +184,7 @@
     }
   };
 
-  const accent = (dc) => (["oven", "cooktop", "hood"].includes(dc)
+  const accent = (dc) => (["oven", "microwave", "cooktop", "hood"].includes(dc)
     ? "var(--appliance-oven-color, var(--orange-color, #ff9800))"
     : `var(--appliance-${dc || "other"}-color, var(--state-icon-active-color, var(--primary-color)))`);
   const unit = (s) => s.attributes.temperature_unit || "°C";
@@ -255,26 +255,37 @@
   // Start / pause / resume / stop / power
   class ApplianceControlsFeature extends ApplianceFeatureBase {
     static featureType = "appliance-controls";
-    get css() { return `.row { display: flex; gap: 8px; padding: 0 12px 12px; } .row > * { flex: 1; }`; }
+    get css() { return `.row { display: flex; gap: 8px; padding: 0 12px 12px; } .row > * { flex: 1; } .btn.busy { opacity: .6; pointer-events: none; }`; }
+    _signature(s) { return JSON.stringify([s?.state, s?.attributes, lang(this._hass), this._busy]); }
     render(hass, s) {
+      if (this._busy && (this._busy.state !== s.state || Date.now() > this._busy.until)) this._busy = null;
       const st = s.state;
+      const a = s.attributes;
+      const canStart = a.remote_start_allowed !== false && (a.program || (a.entities || {}).start);
       const b = [];
       if (st === "off" && has(s, F.TURN_ON_OFF)) b.push(["turn_on", "power", "primary"]);
-      if (!isActive(s) && st !== "off" && has(s, F.START)) b.push(["start", "play", "primary"]);
+      if (!isActive(s) && st !== "off" && has(s, F.START) && canStart) b.push(["start", "play", "primary"]);
       if (st === "running" && has(s, F.PAUSE)) b.push(["pause", "pause", ""]);
       if (st === "paused" && has(s, F.RESUME)) b.push(["resume", "play", "primary"]);
       if (isActive(s) && has(s, F.STOP)) b.push(["stop", "stop", ""]);
       if (!b.length) return "";
-      const remoteOff = s.attributes.remote_start_allowed === false;
       return `<div class="row">${b.map(([svc, ic, cls]) =>
-        `<button class="btn ${cls}" data-svc="${svc}" ${svc === "start" && remoteOff ? "disabled" : ""} title="${esc(svc === "start" && remoteOff ? t(hass, "remote_hint") : t(hass, svc))}">${icon(ic, 20)}<span>${esc(t(hass, svc))}</span></button>`
+        `<button class="btn ${cls} ${this._busy ? "busy" : ""}" data-svc="${svc}" title="${esc(t(hass, svc))}">${icon(ic, 20)}<span>${esc(t(hass, svc))}</span></button>`
       ).join("")}</div>`;
     }
     bind(hass, s) {
       this.shadowRoot.querySelectorAll("button[data-svc]").forEach((btn) =>
-        btn.addEventListener("click", (ev) => {
+        btn.addEventListener("click", async (ev) => {
           ev.stopPropagation();
-          call(hass, "appliance", btn.dataset.svc, { entity_id: s.entity_id });
+          // Show at once that the tap landed; the buttons change when the appliance does.
+          this._busy = { state: s.state, until: Date.now() + 20000 };
+          this._sig = ""; this._update();
+          try {
+            await hass.callService("appliance", btn.dataset.svc, { entity_id: s.entity_id });
+          } catch (err) {
+            this._busy = null; this._sig = ""; this._update();
+            notify(err?.message || String(err));
+          }
         }));
     }
   }
@@ -284,6 +295,8 @@
     static featureType = "appliance-program";
     get css() { return `.row { display: flex; padding: 0 12px 12px; } select { flex: 1; width: 100%; }`; }
     render(hass, s) {
+      // Nothing to choose while it's off or running: the progress feature shows the program then.
+      if (s.state === "off" || isActive(s)) return "";
       const list = s.attributes.program_list || [];
       const current = s.attributes.program;
       const opt = (p) => `<option value="${esc(p)}" ${p === current ? "selected" : ""}>${esc(programLabel(hass, s, p))}</option>`;
@@ -293,7 +306,7 @@
         : items.map(opt).join(""));
       if (current && !list.includes(current)) opts.unshift(opt(current));
       if (!current) opts.unshift(`<option value="" selected disabled>${esc(t(hass, "program"))}</option>`);
-      return `<div class="row"><select ${isActive(s) ? "disabled" : ""} aria-label="${esc(t(hass, "program"))}">${opts.join("")}</select></div>`;
+      return `<div class="row"><select aria-label="${esc(t(hass, "program"))}">${opts.join("")}</select></div>`;
     }
     bind(hass, s) {
       const sel = this.shadowRoot.querySelector("select");
@@ -324,8 +337,9 @@
       const rem = remainingSeconds(s);
       const finish = s.attributes.finish_time ? fmtTime(hass, new Date(s.attributes.finish_time)) : "";
       const left = s.state === "finished" ? stateLabel(hass, s) : rem != null ? `${t(hass, "left")} ${fmtDuration(hass, rem)}` : stateLabel(hass, s);
+      const prog = s.attributes.program && s.state !== "finished" ? programLabel(hass, s, s.attributes.program) : "";
       return `<div class="wrap"><div class="bar"><div class="fill" style="width:${pct ?? 0}%"></div>
-        <div class="label"><span>${esc(left)}${pct != null && s.state !== "finished" ? ` · ${pct}%` : ""}</span><span>${finish && s.state !== "finished" ? esc(`${t(hass, "finish")} ${finish}`) : ""}</span></div></div></div>`;
+        <div class="label"><span>${esc(left)}${pct != null && s.state !== "finished" ? ` · ${pct}%` : ""}</span><span>${finish && s.state !== "finished" ? esc(`${t(hass, "finish")} ${finish}`) : esc(prog)}</span></div></div></div>`;
     }
   }
 
@@ -341,7 +355,7 @@
     }
     render(hass, s) {
       const a = s.attributes;
-      if (a.target_temperature == null) return "";
+      if (a.target_temperature == null || s.state === "off") return "";
       const cur = a.current_temperature != null ? `<small>${esc(t(hass, "current"))} ${Math.round(a.current_temperature)}${esc(unit(s))}</small>` : "";
       return `<div class="row">
         <button class="btn icon" data-d="-1" aria-label="-">${icon("minus", 20)}</button>
@@ -353,15 +367,18 @@
       this.shadowRoot.querySelectorAll("button[data-d]").forEach((btn) =>
         btn.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          const step = a.target_temp_step || 5;
+          const step = Math.max(5, Number(a.target_temp_step) || 0);
           const base = this._pending ?? a.target_temperature;
-          this._pending = Math.min(a.max_temp ?? 300, Math.max(a.min_temp ?? 0, base + Number(btn.dataset.d) * step));
+          const next = Math.round((base + Number(btn.dataset.d) * step) / step) * step;
+          this._pending = Math.min(a.max_temp ?? 300, Math.max(a.min_temp ?? 0, next));
           this._sig = ""; this._update();
           clearTimeout(this._debounce);
-          this._debounce = setTimeout(() => {
-            const value = this._pending; this._pending = undefined;
-            call(hass, "appliance", "set_temperature", { entity_id: s.entity_id, temperature: value });
-          }, 700);
+          this._debounce = setTimeout(async () => {
+            const value = this._pending;
+            if (value == null) return;
+            await call(hass, "appliance", "set_temperature", { entity_id: s.entity_id, temperature: value });
+            setTimeout(() => { if (this._pending === value) { this._pending = undefined; this._sig = ""; this._update(); } }, 4000);
+          }, 600);
         }));
     }
   }
@@ -381,24 +398,44 @@
   // ================================================================== dialog
   const DIALOG_CSS = `
     ${BASE_CSS}
-    :host { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center;
-            font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto, sans-serif)); }
-    .scrim { position: absolute; inset: 0; background: var(--mdc-dialog-scrim-color, rgba(0,0,0,.32)); animation: fade .15s; }
-    .dlg { position: relative; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto;
+    :host { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+            font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
+            -webkit-tap-highlight-color: transparent; }
+    .scrim { position: absolute; inset: 0; background: var(--mdc-dialog-scrim-color, rgba(0,0,0,.32));
+             animation: fade .2s ease-out; transition: opacity .2s; }
+    .dlg { position: relative; display: flex; flex-direction: column; width: min(460px, calc(100vw - 32px));
+           max-height: calc(100vh - 48px); overflow: hidden;
            background: var(--ha-dialog-surface-background, var(--card-background-color, var(--ha-card-background, #fff)));
-           color: var(--primary-text-color); border-radius: var(--ha-dialog-border-radius, 24px);
-           box-shadow: 0 8px 32px rgba(0,0,0,.28); animation: pop .18s ease-out; }
-    @media (max-width: 600px) { .dlg { width: 100vw; max-height: 100vh; height: 100vh; border-radius: 0; } }
-    @keyframes fade { from { opacity: 0 } } @keyframes pop { from { opacity: 0; transform: scale(.96) } }
-    header { display: flex; align-items: center; gap: 12px; padding: 16px 12px 8px 20px; }
-    header .ic { color: var(--ap-color); display: flex; }
+           color: var(--primary-text-color); border-radius: var(--ha-dialog-border-radius, 28px);
+           box-shadow: 0 8px 32px rgba(0,0,0,.28); animation: pop .2s ease-out; transition: transform .2s, opacity .2s; }
+    .handle { display: none; justify-content: center; padding: 10px 0 2px; cursor: grab; touch-action: none; }
+    .handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--secondary-text-color); opacity: .4; }
+    .content { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    :host(.closing) .scrim { opacity: 0; }
+    :host(.closing) .dlg { opacity: 0; transform: scale(.97); }
+    /* Phones: a sheet from the bottom, like Home Assistant's own more-info. */
+    @media (max-width: 600px), (max-height: 500px) {
+      :host { align-items: flex-end; }
+      .dlg { width: 100%; max-height: calc(100% - 48px - env(safe-area-inset-top, 0px));
+             border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+             animation: up .28s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -4px 24px rgba(0,0,0,.2); }
+      .handle { display: flex; }
+      header { padding-top: 4px; touch-action: none; }
+      :host(.closing) .dlg { opacity: 1; transform: translateY(100%); transition: transform .22s ease-in; }
+    }
+    @keyframes fade { from { opacity: 0 } }
+    @keyframes pop { from { opacity: 0; transform: scale(.96) } }
+    @keyframes up { from { transform: translateY(100%) } }
+    header { display: flex; align-items: center; gap: 12px; padding: 16px 12px 8px 20px; flex: none; }
+    header .ic { color: var(--ap-color); display: flex; transition: color .2s; }
+    header .ic.idle { color: var(--state-inactive-color, var(--secondary-text-color)); }
     header .ic ha-state-icon { --mdc-icon-size: 28px; }
     header .tt { flex: 1; min-width: 0; }
     header h2 { margin: 0; font-size: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    header p { margin: 2px 0 0; color: var(--secondary-text-color); font-size: 14px; }
-    .hb { background: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--secondary-text-color); }
+    header p { margin: 2px 0 0; color: var(--secondary-text-color); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hb { background: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--secondary-text-color); flex: none; }
     .hb:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
-    .body { padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 20px; }
+    .body { padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 20px; }
     .hero { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 4px; }
     .ring { position: relative; width: 200px; height: 200px; }
     .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -409,11 +446,6 @@
              background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent); font-size: 14px; }
     .alert svg { color: var(--warning-color, #ffa600); flex: none; }
     h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip { height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px;
-            background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
-    .chip.on { background: var(--ap-color); color: var(--text-primary-color, #fff); }
-    .chip:not(:disabled):not(.on):hover { background: color-mix(in srgb, var(--ap-color) 22%, transparent); }
     .picker { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
               height: 52px; padding: 0 12px 0 16px; border-radius: 14px; font-size: 16px; text-align: left;
               background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
@@ -422,31 +454,39 @@
     .picker.open svg { transform: rotate(180deg); }
     .picker .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .picker .muted { color: var(--secondary-text-color); }
+    .picker:disabled { opacity: 1; cursor: default; }
     .plist { margin-top: 8px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
              background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); padding: 4px 0; }
-    .plist .grp { padding: 10px 16px 4px; margin: 0; }
+    .grp { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase;
+           color: var(--secondary-text-color); padding: 10px 16px 4px; }
     .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
            min-height: 48px; padding: 0 16px; background: none; font-size: 15px; text-align: left; }
     .opt:hover { background: color-mix(in srgb, var(--ap-color) 12%, transparent); }
     .opt.on { color: var(--ap-color); font-weight: 500; }
     .opt svg { flex: none; }
-    .picker:disabled { opacity: 1; cursor: default; }
-    .grp { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase;
-           color: var(--secondary-text-color); margin: 6px 0 2px; }
     .note { font-size: 13px; color: var(--secondary-text-color); margin-top: 6px; }
     .actions { display: flex; gap: 8px; } .actions .btn { flex: 1; height: 48px; font-size: 15px; }
+    .btn.busy { opacity: .6; pointer-events: none; }
     .stepper { display: flex; align-items: center; gap: 8px; }
     .stepper .v { flex: 1; text-align: center; font-size: 18px; font-weight: 500; }
+    .val.tap, .v.tap { cursor: text; border-radius: 8px; }
+    .val.tap:hover, .v.tap:hover { background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+    .dur-in { width: 84px; font: inherit; font-size: 15px; text-align: center; color: var(--primary-text-color);
+              background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); border: 2px solid var(--ap-color);
+              border-radius: 8px; padding: 4px 6px; outline: none; }
     .rows { display: flex; flex-direction: column; }
-    .r { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;
-         border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); font-size: 14px; }
+    .r { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px;
+         border-bottom: 1px solid var(--divider-color, rgba(0,0,0,.12)); font-size: 15px; }
     .r:last-child { border-bottom: none; }
     .r .k { color: var(--primary-text-color); } .r .val { color: var(--secondary-text-color); text-align: right; }
     .r select { height: 36px; }
-    .sw { position: relative; width: 40px; height: 22px; border-radius: 11px; background: var(--switch-unchecked-track-color, #9e9e9e); flex: none; transition: background .15s; }
-    .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-    .sw.on { background: var(--ap-color); } .sw.on::after { left: 21px; }
+    .r .stepper .btn { height: 34px; width: 34px; min-width: 34px; }
+    .r .stepper .val { min-width: 72px; text-align: center; padding: 6px 4px; }
+    .sw { position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--switch-unchecked-track-color, #9e9e9e); flex: none; transition: background .15s; }
+    .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+    .sw.on { background: var(--ap-color); } .sw.on::after { left: 23px; }
     details summary { cursor: pointer; font-size: 14px; color: var(--secondary-text-color); list-style: none; display: flex; align-items: center; gap: 4px; }
+    details summary::-webkit-details-marker { display: none; }
     details summary svg { transition: transform .15s; } details[open] summary svg { transform: rotate(180deg); }
     .link { background: none; color: var(--primary-color); padding: 0; font-size: 14px; text-align: left; }
   `;
@@ -458,82 +498,232 @@
     setTimeout(() => { bypass = null; }, 0);
   };
 
+  // Durations: numbers in s, min or h are shown as minutes or h:mm and stepped per 5 minutes.
+  const TIME_UNITS = { s: 1, min: 60, h: 3600 };
+  const isDuration = (o) => o?.attributes?.device_class === "duration" || o?.attributes?.unit_of_measurement in TIME_UNITS;
+  const toSeconds = (o, v) => Number(v) * (TIME_UNITS[o.attributes.unit_of_measurement] || 1);
+  const fromSeconds = (o, sec) => sec / (TIME_UNITS[o.attributes.unit_of_measurement] || 1);
+  const fmtClock = (hass, sec) => {
+    const m = Math.round((sec || 0) / 60);
+    if (m === 0) return `0 ${t(hass, "min")}`;
+    return m < 60 ? `${m} ${t(hass, "min")}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ${t(hass, "h")}`;
+  };
+  const fmtEdit = (sec) => {
+    const m = Math.round((sec || 0) / 60);
+    return m < 60 ? String(m) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+  };
+  // "90" → 90 minutes, "1:30" → 90 minutes, "1u30"/"1h30" too.
+  const parseMinutes = (text) => {
+    const m = String(text).trim().match(/^(\d+)\s*(?:[:.uh]\s*(\d{1,2}))?\s*(?:min|m)?$/i);
+    if (!m) return null;
+    return m[2] !== undefined ? Number(m[1]) * 60 + Number(m[2]) : Number(m[1]);
+  };
+
+  // What an action is expected to lead to, so the dialog can show it right away.
+  const EXPECT = {
+    turn_on: (s) => s.state !== "off",
+    turn_off: (s) => s.state === "off",
+    start: (s) => isActive(s),
+    pause: (s) => s.state === "paused",
+    resume: (s) => s.state === "running",
+    stop: (s) => !isActive(s),
+  };
+  const OPTIMISTIC_STATE = {
+    turn_on: "ready", turn_off: "off", start: "running", pause: "paused", resume: "running", stop: "ready",
+  };
+  const OPTIMISTIC_MS = 20000;
+
   class ApplianceDialog extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
       this._sig = "";
       this._delay = 0;
-      this._onKey = (e) => { if (e.key === "Escape") this.close(); };
+      this._opt = {};       // optimistic values: key → { value, until, done(s) }
+      this._onKey = (e) => {
+        if (e.key === "Escape" && !this.shadowRoot.activeElement?.matches?.("input")) this.close();
+      };
+      this._onPop = () => this.close({ fromHistory: true });
     }
+
     open(entityId) {
       this.entityId = entityId;
-      this._delay = 0;
       document.body.appendChild(this);
+      const hass = getHass();
+      const s = hass.states[entityId];
+      this.shadowRoot.innerHTML = `<style>${DIALOG_CSS}</style>
+        <div class="scrim" data-close></div>
+        <div class="dlg" style="--ap-color:${accent(s.attributes.device_class)}" role="dialog" aria-modal="true">
+          <div class="handle"><span></span></div>
+          <header></header>
+          <div class="content"></div>
+        </div>`;
+      this._header = this.shadowRoot.querySelector("header");
+      this._content = this.shadowRoot.querySelector(".content");
+      this.shadowRoot.querySelector(".scrim").addEventListener("click", () => this.close());
+      this._setupSwipe();
       document.addEventListener("keydown", this._onKey);
+      // The back button / back gesture closes the dialog, like Home Assistant's own.
+      try { history.pushState({ applianceDialog: entityId }, ""); window.addEventListener("popstate", this._onPop); } catch (_) { /* ignore */ }
       this._timer = setInterval(() => this._refresh(), 1000);
       this._refresh(true);
     }
-    close() {
+
+    close({ fromHistory = false, keepHistory = false } = {}) {
+      if (this._closing) return;
+      this._closing = true;
       clearInterval(this._timer);
       document.removeEventListener("keydown", this._onKey);
-      this.remove();
+      window.removeEventListener("popstate", this._onPop);
+      if (!fromHistory) {
+        try {
+          if (history.state?.applianceDialog) {
+            if (keepHistory) history.replaceState(null, ""); else history.back();
+          }
+        } catch (_) { /* ignore */ }
+      }
+      this.classList.add("closing");
+      setTimeout(() => this.remove(), 220);
     }
+
+    _setupSwipe() {
+      const dlg = this.shadowRoot.querySelector(".dlg");
+      const zones = [this.shadowRoot.querySelector(".handle"), this._header];
+      let startY = null, lastY = 0, lastT = 0, v = 0;
+      const down = (e) => {
+        if (e.target.closest?.("button")) return;
+        if (!matchMedia("(max-width: 600px), (max-height: 500px)").matches) return;
+        startY = lastY = e.clientY; lastT = e.timeStamp; v = 0;
+        dlg.style.transition = "none";
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      };
+      const move = (e) => {
+        if (startY === null) return;
+        const dy = Math.max(0, e.clientY - startY);
+        v = (e.clientY - lastY) / Math.max(1, e.timeStamp - lastT);
+        lastY = e.clientY; lastT = e.timeStamp;
+        dlg.style.transform = `translateY(${dy}px)`;
+      };
+      const up = (e) => {
+        if (startY === null) return;
+        const dy = Math.max(0, e.clientY - startY);
+        startY = null;
+        dlg.style.transition = "";
+        if (dy > 120 || (dy > 30 && v > 0.6)) {
+          dlg.style.transform = "";
+          this.close();
+        } else {
+          dlg.style.transform = "";
+        }
+      };
+      for (const z of zones) {
+        z.addEventListener("pointerdown", down);
+        z.addEventListener("pointermove", move);
+        z.addEventListener("pointerup", up);
+        z.addEventListener("pointercancel", up);
+      }
+    }
+
+    // ---------------------------------------------------------- optimistic layer
+    _setOpt(key, value, done) {
+      this._opt[key] = { value, until: Date.now() + OPTIMISTIC_MS, done };
+    }
+    _clearOpt(...keys) { for (const k of keys) delete this._opt[k]; }
+    _settle(hass, s) {
+      const now = Date.now();
+      for (const [k, o] of Object.entries(this._opt)) {
+        if (now > o.until || (o.done && o.done(hass, s))) delete this._opt[k];
+      }
+    }
+    // The appliance as it is expected to look once the pending actions land.
+    _view(s) {
+      const o = this._opt;
+      if (!o.state && !o.program) return s;
+      return {
+        ...s,
+        state: o.state ? o.state.value : s.state,
+        attributes: { ...s.attributes, ...(o.program ? { program: o.program.value } : {}) },
+      };
+    }
+    _entityState(hass, id) {
+      const o = this._opt[`e:${id}`];
+      return o ? o.value : hass.states[id]?.state;
+    }
+    async _act(keys, fn) {
+      try {
+        await fn();
+      } catch (err) {
+        this._clearOpt(...keys);
+        notify(err?.message || String(err));
+        this._refresh(true);
+      }
+    }
+    _svc(hass, domain, service, data) {
+      // Like call(), but lets errors through so the optimistic value can be undone.
+      return hass.callService(domain, service, data);
+    }
+
+    // ------------------------------------------------------------------ render
     _tracked(hass, s) {
       const a = s.attributes;
       const ids = [...Object.values(a.entities || {}), ...(a.program_options || []), ...(a.alerts || [])];
       return ids.map((id) => hass.states[id]?.last_updated).join("|");
     }
     _refresh(force = false) {
+      if (this._closing) return;
       const hass = getHass();
-      const s = hass?.states[this.entityId];
-      if (!s) { this.close(); return; }
-      const sig = JSON.stringify([s.last_updated, s.state, this._tracked(hass, s), this._delay, this._pendingTemp, this._programsOpen, lang(hass)]);
-      if (force || sig !== this._sig) {
-        this._sig = sig;
-        const scroll = this.shadowRoot.querySelector(".dlg")?.scrollTop || 0;
-        this.shadowRoot.innerHTML = `<style>${DIALOG_CSS}</style>${this.render(hass, s)}`;
-        this.shadowRoot.querySelector(".dlg").scrollTop = scroll;
-        const si = this.shadowRoot.querySelector("ha-state-icon");
-        if (si) { si.hass = hass; si.stateObj = s; }
-        this.bind(hass, s);
-      } else {
-        this._tick(hass, s);
-      }
+      const real = hass?.states[this.entityId];
+      if (!real) { this.close(); return; }
+      this._settle(hass, real);
+      const s = this._view(real);
+      const sig = JSON.stringify([real.last_updated, s.state, s.attributes.program, this._tracked(hass, real), this._delay,
+        this._pendingTemp, this._programsOpen, this._editing, Object.keys(this._opt), lang(hass)]);
+      if (!force && sig === this._sig) { this._tick(hass, s); return; }
+      // Don't pull an input away from under the user's fingers.
+      if (!force && this.shadowRoot.activeElement?.matches?.("input")) { this._tick(hass, s); return; }
+      this._sig = sig;
+      this._header.innerHTML = this._renderHeader(hass, s);
+      const si = this._header.querySelector("ha-state-icon");
+      if (si) { si.hass = hass; si.stateObj = real; }
+      const scroll = this._content.scrollTop;
+      this._content.innerHTML = this._renderBody(hass, s);
+      this._content.scrollTop = scroll;
+      this.bind(hass, s);
+      const input = this.shadowRoot.querySelector("input.dur-in");
+      if (input) { input.focus(); input.select(); }
     }
     _tick(hass, s) {
       const el = this.shadowRoot.querySelector("[data-live=remaining]");
       if (el) el.textContent = fmtDuration(hass, remainingSeconds(s));
     }
 
-    render(hass, s) {
+    _renderHeader(hass, s) {
       const a = s.attributes;
-      const active = isActive(s);
       const program = a.program ? programLabel(hass, s, a.program) : "";
       const headIcon = customElements.get("ha-state-icon") ? `<ha-state-icon></ha-state-icon>` : icon(classIcon(a.device_class), 28);
-      const sub = [stateLabel(hass, s), program].filter(Boolean).join(" · ");
+      const sub = [stateLabel(hass, s), isActive(s) ? program : ""].filter(Boolean).join(" · ");
+      return `<span class="ic ${isActive(s) ? "" : "idle"}">${headIcon}</span>
+        <div class="tt"><h2>${esc(a.friendly_name || s.entity_id)}</h2><p>${esc(sub)}</p></div>
+        <button class="hb" data-settings title="${esc(t(hass, "settings"))}">${icon("cog", 22)}</button>
+        <button class="hb" data-close title="${esc(t(hass, "close"))}">${icon("close", 22)}</button>`;
+    }
 
-      return `
-        <div class="scrim" data-close></div>
-        <div class="dlg" style="--ap-color:${accent(a.device_class)}" role="dialog" aria-modal="true" aria-label="${esc(a.friendly_name)}">
-          <header>
-            <span class="ic">${headIcon}</span>
-            <div class="tt"><h2>${esc(a.friendly_name || s.entity_id)}</h2><p>${esc(sub)}</p></div>
-            <button class="hb" data-settings title="${esc(t(hass, "settings"))}">${icon("cog", 22)}</button>
-            <button class="hb" data-close title="${esc(t(hass, "close"))}">${icon("close", 22)}</button>
-          </header>
-          <div class="body">
-            ${this._hero(hass, s)}
-            ${(a.active_alerts || []).map((id) => `<div class="alert">${icon("alert", 20)}<span>${esc(entityName(hass, s, id))}</span></div>`).join("")}
-            ${this._actions(hass, s)}
-            ${has(s, F.SELECT_PROGRAM) ? this._programs(hass, s, active) : ""}
-            ${has(s, F.TARGET_TEMPERATURE) && a.target_temperature != null ? this._temperature(hass, s) : ""}
-            ${has(s, F.DELAYED_START) && !active && s.state !== "off" ? this._delayed(hass, s) : ""}
-            ${(a.program_options || []).length ? this._options(hass, s) : ""}
-            ${this._info(hass, s)}
-            ${this._entities(hass, s)}
-          </div>
-        </div>`;
+    _renderBody(hass, s) {
+      const a = s.attributes;
+      const active = isActive(s);
+      const off = s.state === "off";
+      return `<div class="body">
+        ${this._hero(hass, s)}
+        ${(a.active_alerts || []).map((id) => `<div class="alert">${icon("alert", 20)}<span>${esc(entityName(hass, s, id))}</span></div>`).join("")}
+        ${this._actions(hass, s)}
+        ${has(s, F.SELECT_PROGRAM) && !off ? this._programs(hass, s, active) : ""}
+        ${!has(s, F.SELECT_PROGRAM) && active && a.program ? this._programs(hass, s, true) : ""}
+        ${has(s, F.TARGET_TEMPERATURE) && a.target_temperature != null && !off ? this._temperature(hass, s) : ""}
+        ${has(s, F.DELAYED_START) && !active && !off ? this._delayed(hass, s) : ""}
+        ${(a.program_options || []).length && !active && !off ? this._options(hass, s) : ""}
+        ${this._info(hass, s)}
+        ${this._entities(hass, s)}
+      </div>`;
     }
 
     _hero(hass, s) {
@@ -550,10 +740,12 @@
           : temp
           ? `<div class="big">${Math.round(a.current_temperature)}${esc(unit(s))}</div>
              <div class="sub">${a.target_temperature != null ? esc(`→ ${Math.round(a.target_temperature)}${unit(s)}`) : ""}</div>
-             <div class="sub">${esc(t(hass, "left"))} <span data-live="remaining">${esc(fmtDuration(hass, rem))}</span></div>`
-          : `<div class="big" data-live="remaining">${esc(fmtDuration(hass, rem))}</div>
-             <div class="sub">${finish ? esc(`${t(hass, "finish")} ${finish}`) : esc(stateLabel(hass, s))}</div>
-             <div class="sub">${pct}%</div>`;
+             ${rem != null ? `<div class="sub">${esc(t(hass, "left"))} <span data-live="remaining">${esc(fmtDuration(hass, rem))}</span></div>` : ""}`
+          : rem != null
+          ? `<div class="big" data-live="remaining">${esc(fmtDuration(hass, rem))}</div>
+             <div class="sub">${finish ? esc(`${t(hass, "finish")} ${finish}`) : ""}</div>
+             <div class="sub">${pct}%</div>`
+          : `<div class="big">${pct}%</div><div class="sub">${esc(stateLabel(hass, s))}</div>`;
         return `<div class="hero"><div class="ring">
           <svg viewBox="0 0 200 200" width="200" height="200">
             <circle cx="100" cy="100" r="${r}" fill="none" stroke="color-mix(in srgb, var(--ap-color) 18%, transparent)" stroke-width="12"/>
@@ -562,7 +754,8 @@
           </svg><div class="c">${center}</div></div></div>`;
       }
       if (a.current_temperature != null) {
-        const target = a.target_temperature != null ? `${t(hass, "target")} ${Math.round(a.target_temperature)}${unit(s)}` : stateLabel(hass, s);
+        const target = a.target_temperature != null && s.state !== "off"
+          ? `${t(hass, "target")} ${Math.round(this._pendingTemp ?? a.target_temperature)}${unit(s)}` : stateLabel(hass, s);
         return `<div class="hero"><div class="big">${Math.round(a.current_temperature)}${esc(unit(s))}</div><div class="sub">${esc(target)}</div></div>`;
       }
       return "";
@@ -570,9 +763,13 @@
 
     _actions(hass, s) {
       const st = s.state;
+      const a = s.attributes;
       const b = [];
+      // Only what can be done now. Starting needs remote start and, for Home Connect, a program.
+      const remoteOff = a.remote_start_allowed === false;
+      const needsProgram = !a.program && !(a.entities || {}).start;
       if (st === "off" && has(s, F.TURN_ON_OFF)) b.push(["turn_on", "power", "primary", t(hass, "turn_on")]);
-      if (!isActive(s) && st !== "off" && has(s, F.START)) {
+      if (!isActive(s) && st !== "off" && has(s, F.START) && !remoteOff && !needsProgram) {
         const label = this._delay > 0 ? t(hass, "start_at", { time: fmtTime(hass, new Date(Date.now() + this._delay * 1000)) }) : t(hass, "start");
         b.push(["start", "play", "primary", label]);
       }
@@ -580,31 +777,25 @@
       if (st === "paused" && has(s, F.RESUME)) b.push(["resume", "play", "primary", t(hass, "resume")]);
       if (isActive(s) && has(s, F.STOP)) b.push(["stop", "stop", "", t(hass, "stop")]);
       if (!isActive(s) && st !== "off" && has(s, F.TURN_ON_OFF)) b.push(["turn_off", "power", "", t(hass, "turn_off")]);
-      if (!b.length) return "";
-      const remoteOff = s.attributes.remote_start_allowed === false && b.some(([x]) => x === "start");
-      // Starting through the program select (Home Connect) needs a program first.
-      const needsProgram = !s.attributes.program && !(s.attributes.entities || {}).start;
-      const startOff = remoteOff || needsProgram;
+      const hint = !isActive(s) && st !== "off" && has(s, F.START) && remoteOff
+        ? `<div class="note">${esc(t(hass, "remote_hint"))}</div>` : "";
+      if (!b.length) return hint;
+      const busy = !!this._opt.state;
       return `<div><div class="actions">${b.map(([svc, ic, cls, label]) =>
-        `<button class="btn ${cls}" data-svc="${svc}" ${svc === "start" && startOff ? "disabled" : ""}>${icon(ic, 20)}<span>${esc(label)}</span></button>`).join("")}</div>
-        ${remoteOff ? `<div class="note">${esc(t(hass, "remote_hint"))}</div>` : ""}</div>`;
+        `<button class="btn ${cls} ${busy ? "busy" : ""}" data-svc="${svc}">${icon(ic, 20)}<span>${esc(label)}</span></button>`).join("")}</div>${hint}</div>`;
     }
 
-    _programs(hass, s, active) {
+    _programs(hass, s, locked) {
       const list = s.attributes.program_list || [];
-      if (!list.length) return "";
       const current = s.attributes.program;
-      const open = this._programsOpen && !active;
+      if (!list.length && !current) return "";
+      const open = this._programsOpen && !locked;
       const label = current ? programLabel(hass, s, current) : t(hass, "choose_program");
-
-      // One row that says what's selected or running; the list only when asked for.
       let listHtml = "";
       if (open) {
         const row = (p) => `<button class="opt ${p === current ? "on" : ""}" data-program="${esc(p)}">
             <span>${esc(programLabel(hass, s, p))}</span>${p === current ? icon("check", 20) : ""}</button>`;
-        const recent = list.length > MANY_PROGRAMS
-          ? getRecent(s.entity_id).filter((p) => list.includes(p)).slice(0, 3)
-          : [];
+        const recent = list.length > MANY_PROGRAMS ? getRecent(s.entity_id).filter((p) => list.includes(p)).slice(0, 3) : [];
         const groups = list.length > MANY_PROGRAMS ? groupPrograms(list) : [["", list]];
         listHtml = `<div class="plist">
           ${recent.length ? `<div class="grp">${esc(t(hass, "recent"))}</div>${recent.map(row).join("")}` : ""}
@@ -612,49 +803,58 @@
         </div>`;
       }
       return `<section><h3>${esc(t(hass, "program"))}</h3>
-        <button class="picker ${open ? "open" : ""}" data-picker ${active ? "disabled" : ""}
-          title="${active ? esc(t(hass, "program_locked")) : ""}">
-          <span class="pl ${current ? "" : "muted"}">${esc(label)}</span>${active ? "" : icon("chevron", 22)}
+        <button class="picker ${open ? "open" : ""}" data-picker ${locked ? "disabled" : ""}>
+          <span class="pl ${current ? "" : "muted"}">${esc(label)}</span>${locked ? "" : icon("chevron", 22)}
         </button>${listHtml}</section>`;
     }
+
+    _tempStep(s) { return Math.max(5, Number(s.attributes.target_temp_step) || 0); }
 
     _temperature(hass, s) {
       const a = s.attributes;
       const v = Math.round(this._pendingTemp ?? a.target_temperature);
       return `<section><h3>${esc(t(hass, "temperature"))}</h3><div class="stepper">
-        <button class="btn icon" data-temp="-1">${icon("minus", 20)}</button>
+        <button class="btn icon" data-temp="-1" ${v <= (a.min_temp ?? -Infinity) ? "disabled" : ""}>${icon("minus", 20)}</button>
         <div class="v">${v}${esc(unit(s))}</div>
-        <button class="btn icon" data-temp="1">${icon("plus", 20)}</button></div></section>`;
+        <button class="btn icon" data-temp="1" ${v >= (a.max_temp ?? Infinity) ? "disabled" : ""}>${icon("plus", 20)}</button></div></section>`;
     }
 
     _delayed(hass, s) {
-      const label = this._delay > 0 ? fmtDuration(hass, this._delay) : t(hass, "now");
+      const editing = this._editing === "__delay";
+      const label = this._delay > 0 ? fmtClock(hass, this._delay) : t(hass, "now");
+      const value = editing
+        ? `<input class="dur-in" data-dur-input="__delay" inputmode="numeric" placeholder="u:mm" value="${this._delay ? fmtEdit(this._delay) : ""}">`
+        : `<span class="v tap" data-edit="__delay">${esc(label)}</span>`;
       return `<section><h3>${esc(t(hass, "delayed_start"))}</h3><div class="stepper">
         <button class="btn icon" data-delay="-1" ${this._delay <= 0 ? "disabled" : ""}>${icon("minus", 20)}</button>
-        <div class="v">${esc(label)}</div>
+        <div class="v">${value}</div>
         <button class="btn icon" data-delay="1">${icon("plus", 20)}</button></div></section>`;
     }
 
     _options(hass, s) {
       const rows = (s.attributes.program_options || []).map((id) => {
         const o = hass.states[id];
-        if (!o || o.state === "unavailable") return "";
+        if (!o || o.state === "unavailable" || o.state === "unknown") return "";
         const name = esc(entityName(hass, s, id));
         const domain = id.split(".")[0];
+        const value = this._entityState(hass, id);
         if (domain === "switch") {
-          return `<div class="r" data-toggle="${esc(id)}" style="cursor:pointer"><span class="k">${name}</span><span class="sw ${o.state === "on" ? "on" : ""}"></span></div>`;
+          return `<div class="r" data-toggle="${esc(id)}" style="cursor:pointer"><span class="k">${name}</span><span class="sw ${value === "on" ? "on" : ""}"></span></div>`;
         }
         if (domain === "select") {
           const opts = (o.attributes.options || []).map((x) =>
-            `<option value="${esc(x)}" ${x === o.state ? "selected" : ""}>${esc(hass.formatEntityState ? hass.formatEntityState(o, x) : x)}</option>`).join("");
+            `<option value="${esc(x)}" ${x === value ? "selected" : ""}>${esc(hass.formatEntityState ? hass.formatEntityState(o, x) : x)}</option>`).join("");
           return `<div class="r"><span class="k">${name}</span><select data-select="${esc(id)}">${opts}</select></div>`;
         }
         if (domain === "number") {
-          const u = o.attributes.unit_of_measurement || "";
+          const dur = isDuration(o);
+          const shown = dur ? fmtClock(hass, toSeconds(o, value)) : `${value} ${o.attributes.unit_of_measurement || ""}`;
+          const inner = this._editing === id
+            ? `<input class="dur-in" data-dur-input="${esc(id)}" inputmode="numeric" placeholder="${dur ? "u:mm" : ""}" value="${dur ? fmtEdit(toSeconds(o, value)) : esc(value)}">`
+            : `<span class="val tap" data-edit="${esc(id)}">${esc(shown)}</span>`;
           return `<div class="r"><span class="k">${name}</span><span class="stepper">
-            <button class="btn icon" data-num="${esc(id)}" data-d="-1" style="height:32px;width:32px">${icon("minus", 18)}</button>
-            <span class="val" style="min-width:60px;text-align:center">${esc(o.state)} ${esc(u)}</span>
-            <button class="btn icon" data-num="${esc(id)}" data-d="1" style="height:32px;width:32px">${icon("plus", 18)}</button></span></div>`;
+            <button class="btn icon" data-num="${esc(id)}" data-d="-1">${icon("minus", 18)}</button>${inner}
+            <button class="btn icon" data-num="${esc(id)}" data-d="1">${icon("plus", 18)}</button></span></div>`;
         }
         return `<div class="r"><span class="k">${name}</span><span class="val">${esc(stateLabel(hass, o))}</span></div>`;
       }).filter(Boolean);
@@ -669,7 +869,6 @@
       if (a.remote_start_allowed != null) rows.push([t(hass, "remote_start"), t(hass, a.remote_start_allowed ? "allowed" : "not_allowed")]);
       if (a.finish_time && isActive(s)) rows.push([t(hass, "finish"), fmtTime(hass, new Date(a.finish_time))]);
       if (a.elapsed_time != null && isActive(s)) rows.push([t(hass, "elapsed"), fmtDuration(hass, a.elapsed_time)]);
-
       if (!rows.length) return "";
       return `<section><h3>${esc(t(hass, "info"))}</h3><div class="rows">${rows.map(([k, v]) =>
         `<div class="r"><span class="k">${esc(k)}</span><span class="val">${esc(v)}</span></div>`).join("")}</div></section>`;
@@ -679,60 +878,146 @@
       const a = s.attributes;
       const ids = [...new Set([...Object.values(a.entities || {}), ...(a.program_options || []), ...(a.alerts || [])])];
       if (!ids.length) return "";
-      return `<details><summary>${esc(t(hass, "entities"))} (${ids.length}) ${icon("chevron", 18)}</summary><div class="rows">${ids.map((id) =>
+      return `<details ${this._entitiesOpen ? "open" : ""}><summary>${esc(t(hass, "entities"))} (${ids.length}) ${icon("chevron", 18)}</summary><div class="rows">${ids.map((id) =>
         `<div class="r"><button class="link" data-more="${esc(id)}">${esc(entityName(hass, s, id))}</button><span class="val">${esc(hass.states[id] ? stateLabel(hass, hass.states[id]) : "—")}</span></div>`).join("")}</div></details>`;
+    }
+
+    // -------------------------------------------------------------------- events
+    _commitNumber(hass, id, valueInEntityUnits) {
+      const o = hass.states[id];
+      if (!o) return;
+      const min = o.attributes.min ?? -Infinity, max = o.attributes.max ?? Infinity;
+      const v = Math.min(max, Math.max(min, valueInEntityUnits));
+      this._setOpt(`e:${id}`, String(v), (h) => Number(h.states[id]?.state) === v);
+      this._refresh(true);
+      this._act([`e:${id}`], () => this._svc(hass, "number", "set_value", { entity_id: id, value: v }));
     }
 
     bind(hass, s) {
       const $ = (sel) => this.shadowRoot.querySelectorAll(sel);
       const id = s.entity_id;
+      const real = () => getHass().states[id];
       $("[data-close]").forEach((el) => el.addEventListener("click", () => this.close()));
-      $("[data-settings]").forEach((el) => el.addEventListener("click", () => { this.close(); openRealMoreInfo(id, "settings"); }));
-      $("[data-more]").forEach((el) => el.addEventListener("click", () => { this.close(); openRealMoreInfo(el.dataset.more); }));
+      $("[data-settings]").forEach((el) => el.addEventListener("click", () => { this.close({ keepHistory: true }); openRealMoreInfo(id, "settings"); }));
+      $("[data-more]").forEach((el) => el.addEventListener("click", () => { this.close({ keepHistory: true }); openRealMoreInfo(el.dataset.more); }));
+      $("details").forEach((el) => el.addEventListener("toggle", () => { this._entitiesOpen = el.open; }));
+
       $("[data-svc]").forEach((el) => el.addEventListener("click", () => {
+        const svc = el.dataset.svc;
         const data = { entity_id: id };
-        if (el.dataset.svc === "start" && this._delay > 0) data.delay = { seconds: this._delay };
-        call(hass, "appliance", el.dataset.svc, data);
+        if (svc === "start" && this._delay > 0) data.delay = { seconds: this._delay };
+        const expected = svc === "start" && this._delay > 0 ? "delayed_start" : OPTIMISTIC_STATE[svc];
+        if (expected) this._setOpt("state", expected, (h) => EXPECT[svc](h.states[id]));
+        if (svc === "start" && real().attributes.program) pushRecent(id, real().attributes.program);
         this._delay = 0;
+        this._refresh(true);
+        this._act(["state"], () => this._svc(hass, "appliance", svc, data));
       }));
+
       $("[data-picker]").forEach((el) => el.addEventListener("click", () => {
         this._programsOpen = !this._programsOpen;
         this._refresh(true);
       }));
       $("[data-program]").forEach((el) => el.addEventListener("click", () => {
+        const program = el.dataset.program;
         this._programsOpen = false;
-        pushRecent(id, el.dataset.program);
-        call(hass, "appliance", "select_program", { entity_id: id, program: el.dataset.program });
+        pushRecent(id, program);
+        this._setOpt("program", program, (h) => h.states[id]?.attributes.program === program);
         this._refresh(true);
+        this._act(["program"], () => this._svc(hass, "appliance", "select_program", { entity_id: id, program }));
       }));
+
       $("[data-temp]").forEach((el) => el.addEventListener("click", () => {
-        const a = s.attributes;
+        const a = real().attributes;
+        const step = this._tempStep(s);
         const base = this._pendingTemp ?? a.target_temperature;
-        this._pendingTemp = Math.min(a.max_temp ?? 300, Math.max(a.min_temp ?? 0, base + Number(el.dataset.temp) * (a.target_temp_step || 5)));
+        // Snap to the step, so 183 + 5 becomes 185.
+        const next = Math.round((base + Number(el.dataset.temp) * step) / step) * step;
+        this._pendingTemp = Math.min(a.max_temp ?? 300, Math.max(a.min_temp ?? 0, next));
         this._refresh(true);
         clearTimeout(this._tempDebounce);
         this._tempDebounce = setTimeout(async () => {
           const value = this._pendingTemp;
-          await call(hass, "appliance", "set_temperature", { entity_id: id, temperature: value });
-          this._pendingTemp = undefined;
-        }, 700);
+          if (value == null) return;
+          try {
+            await this._svc(hass, "appliance", "set_temperature", { entity_id: id, temperature: value });
+          } catch (err) {
+            notify(err?.message || String(err));
+          }
+          // Keep showing it until the appliance reports it, unless the user changed it again meanwhile.
+          const wait = Date.now() + OPTIMISTIC_MS;
+          const check = () => {
+            if (this._pendingTemp !== value) return;
+            if (real()?.attributes.target_temperature === value || Date.now() > wait) {
+              this._pendingTemp = undefined; this._refresh(true);
+            } else setTimeout(check, 500);
+          };
+          check();
+        }, 600);
       }));
+
       $("[data-delay]").forEach((el) => el.addEventListener("click", () => {
         const max = s.attributes.delayed_start_max || 86400;
         const step = Math.max(1800, s.attributes.delayed_start_step || 0);
-        this._delay = Math.min(max, Math.max(0, this._delay + Number(el.dataset.delay) * step));
+        this._delay = Math.min(max, Math.max(0, Math.round((this._delay + Number(el.dataset.delay) * step) / step) * step));
         this._refresh(true);
       }));
-      $("[data-toggle]").forEach((el) => el.addEventListener("click", () =>
-        call(hass, "switch", "toggle", { entity_id: el.dataset.toggle })));
-      $("[data-select]").forEach((el) => el.addEventListener("change", () =>
-        call(hass, "select", "select_option", { entity_id: el.dataset.select, option: el.value })));
-      $("[data-num]").forEach((el) => el.addEventListener("click", () => {
-        const o = hass.states[el.dataset.num];
-        const step = o.attributes.step || 1;
-        const v = Math.min(o.attributes.max ?? Infinity, Math.max(o.attributes.min ?? -Infinity, Number(o.state) + Number(el.dataset.d) * step));
-        call(hass, "number", "set_value", { entity_id: el.dataset.num, value: v });
+
+      $("[data-toggle]").forEach((el) => el.addEventListener("click", () => {
+        const eid = el.dataset.toggle;
+        const next = this._entityState(hass, eid) === "on" ? "off" : "on";
+        this._setOpt(`e:${eid}`, next, (h) => h.states[eid]?.state === next);
+        this._refresh(true);
+        this._act([`e:${eid}`], () => this._svc(hass, "switch", next === "on" ? "turn_on" : "turn_off", { entity_id: eid }));
       }));
+      $("[data-select]").forEach((el) => el.addEventListener("change", () => {
+        const eid = el.dataset.select, option = el.value;
+        this._setOpt(`e:${eid}`, option, (h) => h.states[eid]?.state === option);
+        this._act([`e:${eid}`], () => this._svc(hass, "select", "select_option", { entity_id: eid, option }));
+      }));
+      $("[data-num]").forEach((el) => el.addEventListener("click", () => {
+        const eid = el.dataset.num;
+        const o = hass.states[eid];
+        const cur = Number(this._entityState(hass, eid));
+        let step = Number(o.attributes.step) || 1;
+        if (isDuration(o)) step = Math.max(step, fromSeconds(o, 300)); // 5 minutes
+        const next = Math.round((cur + Number(el.dataset.d) * step) / step) * step;
+        this._commitNumber(hass, eid, next);
+      }));
+
+      // Tap a duration to type it.
+      $("[data-edit]").forEach((el) => el.addEventListener("click", () => {
+        this._editing = el.dataset.edit;
+        this._refresh(true);
+      }));
+      $("input.dur-in").forEach((el) => {
+        let done = false;
+        const commit = (save) => {
+          if (done) return; done = true;
+          const target = el.dataset.durInput;
+          this._editing = undefined;
+          if (save) {
+            if (target === "__delay") {
+              const minutes = parseMinutes(el.value);
+              if (minutes != null) this._delay = Math.min(s.attributes.delayed_start_max || 86400, minutes * 60);
+            } else {
+              const o = hass.states[target];
+              if (o && isDuration(o)) {
+                const minutes = parseMinutes(el.value);
+                if (minutes != null) { this._commitNumber(hass, target, fromSeconds(o, minutes * 60)); return; }
+              } else if (o && el.value.trim() !== "" && !Number.isNaN(Number(el.value))) {
+                this._commitNumber(hass, target, Number(el.value)); return;
+              }
+            }
+          }
+          this._refresh(true);
+        };
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") commit(true);
+          if (e.key === "Escape") { e.stopPropagation(); commit(false); }
+        });
+        el.addEventListener("blur", () => commit(true));
+      });
     }
   }
   customElements.define("appliance-more-info-dialog", ApplianceDialog);
@@ -753,6 +1038,38 @@
     ev.preventDefault();
     openDialog(entityId);
   }, true);
+
+  // Tile cards: Home Assistant only colours the icon for domains it knows, and
+  // treats every state but "off" as active. Colour appliance tiles ourselves:
+  // the type's colour (or the card's own `color:`) while a program runs, grey
+  // otherwise. If the tile card changes, this quietly does nothing.
+  const NAMED = ["primary", "accent", "red", "pink", "purple", "deep-purple", "indigo", "blue", "light-blue", "cyan",
+    "teal", "green", "light-green", "lime", "yellow", "amber", "orange", "deep-orange", "brown", "light-grey", "grey",
+    "dark-grey", "blue-grey", "black", "white", "disabled"];
+  const cssColor = (c) => (NAMED.includes(c) ? `var(--${c}-color)` : c);
+  const colourTile = (card) => {
+    const id = card._config?.entity;
+    if (!id || !id.startsWith("appliance.")) return;
+    const s = card.hass?.states?.[id];
+    const haCard = card.shadowRoot?.querySelector("ha-card");
+    if (!s || !haCard) return;
+    if (s.state === "unavailable") return;
+    const lit = isActive(s) || s.state === "finished" || s.state === "error";
+    const colour = s.state === "error"
+      ? "var(--error-color)"
+      : card._config.color ? cssColor(card._config.color) : accent(s.attributes.device_class);
+    haCard.style.setProperty("--tile-color", lit ? colour : "var(--state-inactive-color)");
+  };
+  customElements.whenDefined("hui-tile-card").then(() => {
+    const Tile = customElements.get("hui-tile-card");
+    if (!Tile || Tile.prototype.__applianceColour) return;
+    const original = Tile.prototype.updated;
+    Tile.prototype.updated = function (changed) {
+      if (original) original.call(this, changed);
+      try { colourTile(this); } catch (_) { /* never break the tile */ }
+    };
+    Tile.prototype.__applianceColour = true;
+  });
 
   // tap_action: { action: fire-dom-event, appliance_dialog: appliance.xyz }
   window.addEventListener("ll-custom", (ev) => {

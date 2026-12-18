@@ -144,6 +144,7 @@
     "device_class": {
       "options": {
         "oven": "Oven",
+        "microwave": "Microwave",
         "dishwasher": "Dishwasher",
         "washer": "Washing machine",
         "dryer": "Dryer",
@@ -226,6 +227,12 @@
     },
     "oven": {
       "name": "Oven",
+      "state": {
+        "running": "Heating"
+      }
+    },
+    "microwave": {
+      "name": "Microwave",
       "state": {
         "running": "Heating"
       }
@@ -338,6 +345,9 @@
     },
     "no_program": {
       "message": "No program selected."
+    },
+    "already_running": {
+      "message": "A program is already running. Stop it first."
     }
   }
 }

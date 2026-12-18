@@ -167,6 +167,8 @@ async def test_lg_thinq_oven(hass: HomeAssistant) -> None:
     calls = async_mock_service(hass, "select", "select_option")
     await hass.services.async_call(DOMAIN, "turn_off", {"entity_id": "appliance.oven"}, blocking=True)
     assert calls[-1].data["option"] == "power_off"
+    hass.states.async_set("sensor.lg_oven_current_state", "initial")
+    await hass.async_block_till_done()
     await hass.services.async_call(DOMAIN, "start", {"entity_id": "appliance.oven"}, blocking=True)
     assert calls[-1].data["option"] == "start"
 
@@ -308,6 +310,9 @@ async def test_manual_without_source_device(hass: HomeAssistant) -> None:
         (["Koffie", "consumer_products_coffee_maker_program_beverage_espresso"], "coffee_maker"),
         (["F4WV (DEVICE_WASHER)"], "washer"),
         (["Tumble dryer"], "dryer"),
+        (["Magnetron", "cooking_oven_program_microwave_600_watt"], "oven"),  # name has no type word; keys say oven
+        (["Microwave"], "microwave"),
+        (["MC 32 (DEVICE_MICROWAVE_OVEN)"], "oven"),
         (["Unknown thing"], None),
     ],
 )
@@ -315,3 +320,13 @@ def test_guess_device_class(texts, expected) -> None:
     from custom_components.appliance.discovery import guess_device_class
 
     assert guess_device_class(texts) == expected
+
+
+async def test_combi_oven_stays_oven_but_microwave_is_microwave(hass: HomeAssistant) -> None:
+    """The device's own model/name decides before entity keys do."""
+    oven = Device(hass, "miele", "Keukenoven", model="Oven microwave")
+    oven.add("sensor", "ko_status", "off", key="status")
+    assert discover(hass, oven.id).device_class == "oven"
+    mw = Device(hass, "miele", "M 7240", model="Microwave")
+    mw.add("sensor", "mw_status", "off", key="status")
+    assert discover(hass, mw.id).device_class == "microwave"

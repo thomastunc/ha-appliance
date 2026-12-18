@@ -22,6 +22,7 @@ class ApplianceDeviceClass(StrEnum):
     """Kinds of appliance."""
 
     OVEN = "oven"
+    MICROWAVE = "microwave"
     DISHWASHER = "dishwasher"
     WASHER = "washer"
     DRYER = "dryer"

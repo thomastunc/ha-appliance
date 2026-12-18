@@ -144,6 +144,7 @@
     "device_class": {
       "options": {
         "oven": "Oven",
+        "microwave": "Magnetron",
         "dishwasher": "Vaatwasser",
         "washer": "Wasmachine",
         "dryer": "Droger",
@@ -226,6 +227,12 @@
     },
     "oven": {
       "name": "Oven",
+      "state": {
+        "running": "Aan het verwarmen"
+      }
+    },
+    "microwave": {
+      "name": "Magnetron",
       "state": {
         "running": "Aan het verwarmen"
       }
@@ -338,6 +345,9 @@
     },
     "no_program": {
       "message": "Er is geen programma geselecteerd."
+    },
+    "already_running": {
+      "message": "Er loopt al een programma. Stop dat eerst."
     }
   }
 }

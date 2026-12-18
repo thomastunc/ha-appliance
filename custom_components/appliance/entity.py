@@ -547,6 +547,11 @@ class ApplianceEntity(Entity):
         self, program: str | None = None, delay: timedelta | None = None
     ) -> None:
         """Start a program, optionally a different one and/or later."""
+        if self.is_active:
+            # Home Connect and others refuse this anyway, with a less clear error.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="already_running"
+            )
         if program:
             self._check_program(program)
         if delay is not None:

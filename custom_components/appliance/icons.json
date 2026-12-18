@@ -13,6 +13,13 @@
         "error": "mdi:alert-circle"
       }
     },
+    "microwave": {
+      "default": "mdi:microwave",
+      "state": {
+        "off": "mdi:microwave-off",
+        "error": "mdi:alert-circle"
+      }
+    },
     "dishwasher": {
       "default": "mdi:dishwasher",
       "state": {

@@ -185,7 +185,8 @@ DEVICE_CLASS_WORDS: tuple[tuple[str, ApplianceDeviceClass], ...] = (
     (r"coffee|koffie|kaffee|espresso", ApplianceDeviceClass.COFFEE_MAKER),
     (r"hood|afzuig|dunstabzug", ApplianceDeviceClass.HOOD),
     (r"cooktop|\bhob\b|kookplaat|kochfeld|cooking_hob", ApplianceDeviceClass.COOKTOP),
-    (r"oven|stove|\brange\b|backofen|four\b|microwave|magnetron", ApplianceDeviceClass.OVEN),
+    (r"oven|stove|\brange\b|backofen|four\b|steam[ _-]?cook", ApplianceDeviceClass.OVEN),
+    (r"micro[ _-]?wave|magnetron|mikrowelle|micro[ -]?ondes", ApplianceDeviceClass.MICROWAVE),
 )
 
 
@@ -259,9 +260,12 @@ def discover(hass: HomeAssistant, device_id: str | None) -> Discovered:
         if e.domain != "appliance"
     ]
 
-    texts: list[str] = []
+    # What the device calls itself beats what its entities hint at: a combi
+    # oven named "Oven" has microwave programs but is still an oven.
+    device_texts: list[str] = []
     if device := dr.async_get(hass).async_get(device_id):
-        texts += [device.model or "", device.name or "", device.model_id or ""]
+        device_texts = [device.model or "", device.name_by_user or "", device.name or "", device.model_id or ""]
+    texts: list[str] = []
 
     leftover: list[er.RegistryEntry] = []
     for entry in entries:
@@ -316,5 +320,5 @@ def discover(hass: HomeAssistant, device_id: str | None) -> Discovered:
             if any(word in hay for word in words) and _assign(found, entry, (role,)):
                 break
 
-    found.device_class = guess_device_class(texts)
+    found.device_class = guess_device_class(device_texts) or guess_device_class(texts)
     return found

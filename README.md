@@ -13,6 +13,7 @@ Home Assistant has entities for lights, climate and covers, but not for an oven,
   <img src="docs/dialog_dw_running.png" alt="Dishwasher dialog" width="300">
   <img src="docs/dialog_oven_dark.png" alt="Oven dialog, dark theme" width="300">
   <img src="docs/program_picker.png" alt="Program picker, grouped" width="300">
+  <img src="docs/phone_sheet.png" alt="Dishwasher on a phone" width="300">
 </p>
 
 ## Install
@@ -43,6 +44,8 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 
 ## What you get
 
+**Types:** oven, microwave, dishwasher, washing machine, dryer, washer-dryer, coffee machine, cooker hood, cooktop and other, each with its own icon.
+
 **One entity** with a normalised state:
 `off` · `idle` · `ready` · `delayed_start` · `running` · `paused` · `action_required` · `finished` · `aborting` · `error`
 
@@ -66,11 +69,13 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 | Feature | Shows |
 |---|---|
 | `custom:appliance-progress` | progress bar, time left, finish time (only while running) |
-| `custom:appliance-program` | program dropdown |
-| `custom:appliance-controls` | start, pause, resume, stop, on |
-| `custom:appliance-temperature` | target temperature stepper |
+| `custom:appliance-program` | program dropdown (hidden while off or running) |
+| `custom:appliance-controls` | start, pause, resume, stop, on (only what can be done now) |
+| `custom:appliance-temperature` | target temperature, in steps of 5 (hidden while off) |
 
-**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. The program is one row that shows what is selected or running; tap it for a list with your recent programs on top, grouped into heating, microwave, grill, steam and special when there are many. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
+The tile icon lights up while a program runs, in the appliance's colour or the card's `color:`, and turns grey when it's done.
+
+**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. On a phone it is a sheet from the bottom, like Home Assistant's own: swipe it down, tap outside it or use the back gesture to close it. What you tap shows its result straight away while the appliance catches up, and goes back with a message if the appliance refuses. Only what can be done right now is shown. The program is one row that shows what is selected or running; tap it for a list with your recent programs on top, grouped into heating, microwave, grill, steam and special when there are many. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
 
 ## Dashboard
 
@@ -128,8 +133,8 @@ data:
 - **Home Connect** creates some entities only after a program is selected, such as the oven setpoint. With *Keep matching new entities automatically* on, they are picked up when they appear. Starting remotely needs **remote start** enabled on the appliance; the dialog tells you when it isn't. Alerts like *Salt nearly empty* are disabled by default in Home Connect, so enable them on the device page.
 - Appliance is set up as a helper, because it adds its own entity type. You can find it under both *Integrations* and *Helpers*.
 - `appliance` is not a core domain, so Assist, Google Assistant and Alexa don't know it.
+- Durations (such as an oven's cooking time) are shown in minutes or h:mm and step per 5 minutes; tap the value to type it.
 - The integration icon needs Home Assistant 2026.3 or newer.
-- The tile colour can't follow the appliance type, so set `color:` on the card.
 - After an update, the browser loads the new frontend by itself: its URL carries a hash of the file.
 - If Home Assistant ever adds an `appliance` domain of its own, remove this integration.
 
