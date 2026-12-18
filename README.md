@@ -27,22 +27,22 @@ The appliance entity is attached to the device you picked, so it shows up on tha
 
 ## Supported appliance types
 
-| Type | `device_class` | Icon | Colour | Notes |
-|---|---|---|---|---|
-| Oven | `oven` | `mdi:stove` | ![](https://img.shields.io/badge/%20-%20-ff9800?style=flat-square) Orange | Combi ovens with microwave programs stay an oven |
-| Microwave | `microwave` | `mdi:microwave` | ![](https://img.shields.io/badge/%20-%20-ffc107?style=flat-square) Amber |  |
-| Dishwasher | `dishwasher` | `mdi:dishwasher` | ![](https://img.shields.io/badge/%20-%20-2196f3?style=flat-square) Blue |  |
-| Washing machine | `washer` | `mdi:washing-machine` | ![](https://img.shields.io/badge/%20-%20-00bcd4?style=flat-square) Cyan |  |
-| Dryer | `dryer` | `mdi:tumble-dryer` | ![](https://img.shields.io/badge/%20-%20-ff6f22?style=flat-square) Deep orange |  |
-| Washer-dryer | `washer_dryer` | `mdi:washing-machine` | ![](https://img.shields.io/badge/%20-%20-009688?style=flat-square) Teal |  |
-| Coffee machine | `coffee_maker` | `mdi:coffee-maker` | ![](https://img.shields.io/badge/%20-%20-795548?style=flat-square) Brown | Drinks are the programs |
-| Cooker hood | `hood` | `mdi:fan` | ![](https://img.shields.io/badge/%20-%20-607d8b?style=flat-square) Blue grey | Status only; fan speed belongs in `fan` |
-| Cooktop | `cooktop` | `mdi:induction` | ![](https://img.shields.io/badge/%20-%20-f44336?style=flat-square) Red | Status only |
-| Other | `other` | `mdi:power-plug` | ![](https://img.shields.io/badge/%20-%20-03a9f4?style=flat-square) Theme primary | Anything with a status and start/stop |
+| Type | `device_class` | Icon | Notes |
+|---|---|---|---|
+| Oven | `oven` | `mdi:stove` | Combi ovens with microwave programs stay an oven |
+| Microwave | `microwave` | `mdi:microwave` |  |
+| Dishwasher | `dishwasher` | `mdi:dishwasher` |  |
+| Washing machine | `washer` | `mdi:washing-machine` |  |
+| Dryer | `dryer` | `mdi:tumble-dryer` |  |
+| Washer-dryer | `washer_dryer` | `mdi:washing-machine` |  |
+| Coffee machine | `coffee_maker` | `mdi:coffee-maker` | Drinks are the programs |
+| Cooker hood | `hood` | `mdi:fan` | Status only; fan speed belongs in `fan` |
+| Cooktop | `cooktop` | `mdi:induction` | Status only |
+| Other | `other` | `mdi:power-plug` | Anything with a status and start/stop |
 
 The type is guessed from the device's model and name, then from its entities, and you can change it when you add the appliance or later in its options. An appliance that is off keeps its normal icon; a fault or something you need to do shows a warning variant.
 
-**Colours** are used for the tile icon while a program runs and for the dialog. Change one for every appliance of a type in your theme, for example `appliance-dishwasher-color: "#3f51b5"`, or for one tile with `color:` on the card.
+**Colour:** every appliance uses your theme's primary colour for the tile icon while a program runs and for the dialog. Pick another colour per tile in the tile editor (or `color:` in YAML), or change the default for all appliances in your theme with `appliance-color: "#ff9800"`.
 
 ## Supported brands
 
@@ -90,7 +90,7 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 | `custom:appliance-controls` | start, pause, resume, stop, on (only what can be done now) |
 | `custom:appliance-temperature` | target temperature, in steps of 5 (hidden while off) |
 
-The tile icon lights up while a program runs, in the [type's colour](#supported-appliance-types) or the card's `color:`, and turns grey when it's done.
+The tile icon lights up while a program runs, in your theme's primary colour or the card's `color:`, and turns grey when it's done.
 
 **Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. On a phone it is a sheet from the bottom, like Home Assistant's own: swipe it down, tap outside it or use the back gesture to close it. What you tap shows its result straight away while the appliance catches up, and goes back with a message if the appliance refuses. Only what can be done right now is shown. The program is one row that shows what is selected or running; tap it for a list with your recent programs on top, grouped into heating, microwave, grill, steam and special when there are many. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
 
@@ -108,7 +108,7 @@ features:
 ```yaml
 type: tile
 entity: appliance.oven
-color: orange
+color: orange  # optional, any tile colour
 features:
   - type: custom:appliance-progress
   - type: custom:appliance-temperature

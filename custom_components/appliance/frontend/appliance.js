@@ -185,25 +185,9 @@
     }
   };
 
-  // One colour per type, from Home Assistant's own palette. A theme can set
-  // --appliance-<type>-color to change it; a tile's `color:` wins over both.
-  const TYPE_COLOURS = {
-    oven: ["orange", "#ff9800"],
-    microwave: ["amber", "#ffc107"],
-    cooktop: ["red", "#f44336"],
-    hood: ["blue-grey", "#607d8b"],
-    dishwasher: ["blue", "#2196f3"],
-    washer: ["cyan", "#00bcd4"],
-    dryer: ["deep-orange", "#ff6f22"],
-    washer_dryer: ["teal", "#009688"],
-    coffee_maker: ["brown", "#795548"],
-  };
-  const accent = (dc) => {
-    const [name, hex] = TYPE_COLOURS[dc] || [];
-    return name
-      ? `var(--appliance-${dc}-color, var(--${name}-color, ${hex}))`
-      : "var(--appliance-other-color, var(--primary-color))";
-  };
+  // One colour for every appliance: the theme's primary colour, or
+  // --appliance-color if a theme sets it. A tile's own `color:` wins.
+  const accent = () => "var(--appliance-color, var(--primary-color))";
   const unit = (s) => s.attributes.temperature_unit || "°C";
 
   // Shared look for buttons, close to Home Assistant's own control buttons.
@@ -565,14 +549,14 @@
       this._onPop = () => this.close({ fromHistory: true });
     }
 
-    open(entityId) {
+    open(entityId, colour) {
       this.entityId = entityId;
       document.body.appendChild(this);
       const hass = getHass();
       const s = hass.states[entityId];
       this.shadowRoot.innerHTML = `<style>${DIALOG_CSS}</style>
         <div class="scrim" data-close></div>
-        <div class="dlg" style="--ap-color:${accent(s.attributes.device_class)}" role="dialog" aria-modal="true">
+        <div class="dlg" style="--ap-color:${colour || accent()}" role="dialog" aria-modal="true">
           <div class="handle"><span></span></div>
           <header></header>
           <div class="content"></div>
@@ -1042,9 +1026,15 @@
   }
   customElements.define("appliance-more-info-dialog", ApplianceDialog);
 
-  const openDialog = (entityId) => {
+  const openDialog = (entityId, colour) => {
     document.querySelector("appliance-more-info-dialog")?.close();
-    document.createElement("appliance-more-info-dialog").open(entityId);
+    document.createElement("appliance-more-info-dialog").open(entityId, colour);
+  };
+  // The colour of the tile that was tapped, so the dialog matches it.
+  const tileColour = (ev) => {
+    const card = ev.composedPath?.().find((el) => el?.localName === "hui-tile-card");
+    const c = card?._config?.color;
+    return c ? cssColor(c) : undefined;
   };
   window.applianceOpenDialog = openDialog;
 
@@ -1056,7 +1046,7 @@
     if (!getHass()?.states[entityId]) return;
     ev.stopImmediatePropagation();
     ev.preventDefault();
-    openDialog(entityId);
+    openDialog(entityId, tileColour(ev));
   }, true);
 
   // Tile cards: Home Assistant only colours the icon for domains it knows, and
@@ -1077,7 +1067,7 @@
     const lit = isActive(s) || s.state === "finished" || s.state === "error";
     const colour = s.state === "error"
       ? "var(--error-color)"
-      : card._config.color ? cssColor(card._config.color) : accent(s.attributes.device_class);
+      : card._config.color ? cssColor(card._config.color) : accent();
     haCard.style.setProperty("--tile-color", lit ? colour : "var(--state-inactive-color)");
   };
   customElements.whenDefined("hui-tile-card").then(() => {
