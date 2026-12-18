@@ -70,7 +70,7 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 | `custom:appliance-controls` | start, pause, resume, stop, on |
 | `custom:appliance-temperature` | target temperature stepper |
 
-**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. Long program lists (an oven easily has 18) collapse into one picker, grouped into heating, microwave, grill, steam and special, with your recently used programs as shortcuts. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
+**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. The program is one row that shows what is selected or running; tap it for a list with your recent programs on top, grouped into heating, microwave, grill, steam and special when there are many. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
 
 ## Dashboard
 

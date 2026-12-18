@@ -61,6 +61,7 @@
     plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
     alert: "M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z",
     chevron: "M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",
+    check: "M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",
     dishwasher: "M7,2H17A2,2 0 0,1 19,4V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V4A2,2 0 0,1 7,2M7,4V8H17V4H7M8,5H10V7H8V5M7,10V20H17V10H7M12,11A4,4 0 0,1 16,15A4,4 0 0,1 12,19A4,4 0 0,1 8,15A4,4 0 0,1 12,11Z",
     stove: "M4,3H20A2,2 0 0,1 22,5V20A2,2 0 0,1 20,22H4A2,2 0 0,1 2,20V5A2,2 0 0,1 4,3M4,5V8H20V5H4M6,6H8V7H6V6M10,6H12V7H10V6M4,10V20H20V10H4M6,12H18V18H6V12Z",
     washer: "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z",
@@ -421,11 +422,17 @@
     .picker.open svg { transform: rotate(180deg); }
     .picker .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .picker .muted { color: var(--secondary-text-color); }
-    .plist { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .plist { margin-top: 8px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+             background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); padding: 4px 0; }
+    .plist .grp { padding: 10px 16px 4px; margin: 0; }
+    .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+           min-height: 48px; padding: 0 16px; background: none; font-size: 15px; text-align: left; }
+    .opt:hover { background: color-mix(in srgb, var(--ap-color) 12%, transparent); }
+    .opt.on { color: var(--ap-color); font-weight: 500; }
+    .opt svg { flex: none; }
+    .picker:disabled { opacity: 1; cursor: default; }
     .grp { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase;
            color: var(--secondary-text-color); margin: 6px 0 2px; }
-    .recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-    .recent > span { font-size: 13px; color: var(--secondary-text-color); margin-right: 2px; }
     .note { font-size: 13px; color: var(--secondary-text-color); margin-top: 6px; }
     .actions { display: flex; gap: 8px; } .actions .btn { flex: 1; height: 48px; font-size: 15px; }
     .stepper { display: flex; align-items: center; gap: 8px; }
@@ -587,27 +594,28 @@
       const list = s.attributes.program_list || [];
       if (!list.length) return "";
       const current = s.attributes.program;
-      const chip = (p) =>
-        `<button class="chip ${p === current ? "on" : ""}" data-program="${esc(p)}" ${active ? "disabled" : ""}>${esc(programLabel(hass, s, p))}</button>`;
-      const locked = active ? `<div class="note">${esc(t(hass, "program_locked"))}</div>` : "";
-
-      if (list.length <= MANY_PROGRAMS) {
-        return `<section><h3>${esc(t(hass, "programs"))}</h3><div class="chips">${list.map(chip).join("")}</div>${locked}</section>`;
-      }
-
-      // Many programs: one picker row, recent ones as shortcuts, grouped list on demand.
       const open = this._programsOpen && !active;
-      const recent = getRecent(s.entity_id).filter((p) => list.includes(p) && p !== current).slice(0, 3);
       const label = current ? programLabel(hass, s, current) : t(hass, "choose_program");
-      const groupHtml = groupPrograms(list).map(([g, items]) =>
-        `${g ? `<div class="grp">${esc(t(hass, g))}</div>` : ""}<div class="chips">${items.map(chip).join("")}</div>`).join("");
+
+      // One row that says what's selected or running; the list only when asked for.
+      let listHtml = "";
+      if (open) {
+        const row = (p) => `<button class="opt ${p === current ? "on" : ""}" data-program="${esc(p)}">
+            <span>${esc(programLabel(hass, s, p))}</span>${p === current ? icon("check", 20) : ""}</button>`;
+        const recent = list.length > MANY_PROGRAMS
+          ? getRecent(s.entity_id).filter((p) => list.includes(p)).slice(0, 3)
+          : [];
+        const groups = list.length > MANY_PROGRAMS ? groupPrograms(list) : [["", list]];
+        listHtml = `<div class="plist">
+          ${recent.length ? `<div class="grp">${esc(t(hass, "recent"))}</div>${recent.map(row).join("")}` : ""}
+          ${groups.map(([g, items]) => `${g ? `<div class="grp">${esc(t(hass, g))}</div>` : ""}${items.map(row).join("")}`).join("")}
+        </div>`;
+      }
       return `<section><h3>${esc(t(hass, "program"))}</h3>
-        <button class="picker ${open ? "open" : ""}" data-picker ${active ? "disabled" : ""}>
-          <span class="pl ${current ? "" : "muted"}">${esc(label)}</span>${icon("chevron", 22)}
-        </button>
-        ${open ? `<div class="plist">${groupHtml}</div>` : ""}
-        ${!open && !active && recent.length ? `<div class="recent"><span>${esc(t(hass, "recent"))}</span>${recent.map(chip).join("")}</div>` : ""}
-        ${locked}</section>`;
+        <button class="picker ${open ? "open" : ""}" data-picker ${active ? "disabled" : ""}
+          title="${active ? esc(t(hass, "program_locked")) : ""}">
+          <span class="pl ${current ? "" : "muted"}">${esc(label)}</span>${active ? "" : icon("chevron", 22)}
+        </button>${listHtml}</section>`;
     }
 
     _temperature(hass, s) {
