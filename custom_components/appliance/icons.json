@@ -1,0 +1,95 @@
+{
+  "entity_component": {
+    "_": {
+      "default": "mdi:power-plug",
+      "state": {
+        "off": "mdi:power-plug-off",
+        "error": "mdi:alert-circle"
+      }
+    },
+    "oven": {
+      "default": "mdi:stove",
+      "state": {
+        "off": "mdi:stove",
+        "error": "mdi:alert-circle"
+      }
+    },
+    "dishwasher": {
+      "default": "mdi:dishwasher",
+      "state": {
+        "off": "mdi:dishwasher-off",
+        "error": "mdi:dishwasher-alert",
+        "action_required": "mdi:dishwasher-alert"
+      }
+    },
+    "washer": {
+      "default": "mdi:washing-machine",
+      "state": {
+        "off": "mdi:washing-machine-off",
+        "error": "mdi:washing-machine-alert",
+        "action_required": "mdi:washing-machine-alert"
+      }
+    },
+    "dryer": {
+      "default": "mdi:tumble-dryer",
+      "state": {
+        "off": "mdi:tumble-dryer-off",
+        "error": "mdi:tumble-dryer-alert",
+        "action_required": "mdi:tumble-dryer-alert"
+      }
+    },
+    "washer_dryer": {
+      "default": "mdi:washing-machine",
+      "state": {
+        "off": "mdi:washing-machine-off",
+        "error": "mdi:washing-machine-alert"
+      }
+    },
+    "coffee_maker": {
+      "default": "mdi:coffee-maker",
+      "state": {
+        "off": "mdi:coffee-maker-outline",
+        "running": "mdi:coffee-maker"
+      }
+    },
+    "hood": {
+      "default": "mdi:range-hood",
+      "state": {
+        "off": "mdi:range-hood-off"
+      }
+    },
+    "cooktop": {
+      "default": "mdi:gas-burner",
+      "state": {}
+    }
+  },
+  "services": {
+    "start": {
+      "service": "mdi:play"
+    },
+    "pause": {
+      "service": "mdi:pause"
+    },
+    "resume": {
+      "service": "mdi:play-pause"
+    },
+    "stop": {
+      "service": "mdi:stop"
+    },
+    "select_program": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "set_temperature": {
+      "service": "mdi:thermometer"
+    },
+    "set_delayed_start": {
+      "service": "mdi:timer-sand"
+    },
+    "turn_on": {
+      "service": "mdi:power-on"
+    },
+    "turn_off": {
+      "service": "mdi:power-off"
+    }
+  }
+}

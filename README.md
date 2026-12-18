@@ -1,0 +1,144 @@
+# Appliance for Home Assistant
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomastunc&repository=ha-appliance&category=integration)
+[![Open your Home Assistant instance and start setting up Appliance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=appliance)
+
+[![Validate](https://github.com/thomastunc/ha-appliance/actions/workflows/validate.yml/badge.svg)](https://github.com/thomastunc/ha-appliance/actions/workflows/validate.yml)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![GitHub release](https://img.shields.io/github/v/release/thomastunc/ha-appliance)](https://github.com/thomastunc/ha-appliance/releases)
+
+Home Assistant has entities for lights, climate and covers, but not for an oven, dishwasher or washing machine. Those arrive as a pile of loose sensors, selects and buttons. **Appliance** turns them into one `appliance.*` entity, with tile card features and its own dialog, so a dishwasher behaves on your dashboard the way a light does.
+
+<p>
+  <img src="docs/tiles.png" alt="Tile cards for a dishwasher and an oven" width="560"><br>
+  <img src="docs/dialog_dw_running.png" alt="Dishwasher dialog" width="300">
+  <img src="docs/dialog_oven_dark.png" alt="Oven dialog, dark theme" width="300">
+</p>
+
+## Install
+
+1. Click **Open in HACS** above. Or in HACS go to ⋮ → *Custom repositories*, add `https://github.com/thomastunc/ha-appliance` as *Integration*.
+2. Download **Appliance** and restart Home Assistant.
+3. Click **Add integration** above, or go to *Settings → Devices & services → Add integration → Appliance*.
+4. Pick your appliance's device. Its entities are matched for you; check them and finish.
+
+The appliance entity is attached to the device you picked, so it shows up on that device's page and in its area. You don't need a dashboard resource either, because the integration loads its own frontend.
+
+## Supported brands
+
+Every integration works: if a role isn't matched automatically, you pick the entity yourself. These integrations have a profile, written against their source code, so everything below is matched without help:
+
+| Integration | Status | Program | Start / pause / stop | Time left | Temperature | Delayed start | Door, remote start, alerts |
+|---|---|---|---|---|---|---|---|
+| **Home Connect** (Bosch, Siemens, Neff, Gaggenau) | ✓ | choose & start | ✓ / ✓ / ✓ | finish time, progress | set (oven) | ✓ | ✓ / ✓ / ✓ |
+| **Miele** | ✓ | shown | ✓ / ✓ / ✓ | ✓ | shown | – | ✓ / ✓ / ✓ |
+| **SmartThings** (Samsung) | ✓ | shown | ✓ / ✓ / ✓ | ✓ | oven setpoint | – | ✓ / ✓ / – |
+| **LG ThinQ** | ✓ | shown | ✓ / – / ✓, on/off | ✓ | set (oven) | ✓ (hours) | ✓ / ✓ / ✓ |
+| **Whirlpool** | ✓ | shown (oven) | – | ✓ | shown (oven) | – | – |
+| **Matter** (1.3+ appliances) | ✓ | choose | ✓ / ✓ / ✓ | ✓ | set | – | ✓ / – / – |
+
+What's possible is decided by the integration underneath: if it can't pause, neither can the appliance.
+
+**Other integrations and hand-made setups** (a smart plug and an `input_select`, say) are matched on device class (a door sensor is the door, a *problem* sensor is an alert, a *finish* timestamp is the finish time) and on keywords. States are understood in English, Dutch and German ("Washing", "Spoelen", "Fertig"…).
+
+## What you get
+
+**One entity** with a normalised state:
+`off` · `idle` · `ready` · `delayed_start` · `running` · `paused` · `action_required` · `finished` · `aborting` · `error`
+
+**Attributes:** program, program list, finish time, remaining time, elapsed time, progress, door, current and target temperature, remote start allowed, delayed start, program options, active alerts, and the linked entities.
+
+**Services:**
+
+| Service | Data |
+|---|---|
+| `appliance.start` | optional `program`, optional `delay` |
+| `appliance.pause` / `resume` / `stop` | – |
+| `appliance.select_program` | `program` |
+| `appliance.set_temperature` | `temperature` |
+| `appliance.set_delayed_start` | `delay` |
+| `appliance.turn_on` / `turn_off` | – |
+
+**Supported features** follow from what's linked, so the UI only shows what works.
+
+**Tile features:**
+
+| Feature | Shows |
+|---|---|
+| `custom:appliance-progress` | progress bar, time left, finish time (only while running) |
+| `custom:appliance-program` | program dropdown |
+| `custom:appliance-controls` | start, pause, resume, stop, on |
+| `custom:appliance-temperature` | target temperature stepper |
+
+**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
+
+## Dashboard
+
+```yaml
+type: tile
+entity: appliance.dishwasher
+features:
+  - type: custom:appliance-progress
+  - type: custom:appliance-program
+  - type: custom:appliance-controls
+```
+
+```yaml
+type: tile
+entity: appliance.oven
+color: orange
+features:
+  - type: custom:appliance-progress
+  - type: custom:appliance-temperature
+  - type: custom:appliance-controls
+```
+
+Open the dialog from any other card:
+
+```yaml
+tap_action:
+  action: fire-dom-event
+  appliance_dialog: appliance.oven
+```
+
+## Automations
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: appliance.dishwasher
+    to: finished
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      message: The dishwasher is done
+```
+
+```yaml
+action: appliance.start
+target:
+  entity_id: appliance.dishwasher
+data:
+  program: dishcare_dishwasher_program_eco_50
+  delay: "03:00:00"
+```
+
+## Notes
+
+- **Home Connect** creates some entities only after a program is selected, such as the oven setpoint. With *Keep matching new entities automatically* on, they are picked up when they appear. Starting remotely needs **remote start** enabled on the appliance; the dialog tells you when it isn't. Alerts like *Salt nearly empty* are disabled by default in Home Connect, so enable them on the device page.
+- `appliance` is not a core domain, so Assist, Google Assistant and Alexa don't know it.
+- The tile colour can't follow the appliance type, so set `color:` on the card.
+- If Home Assistant ever adds an `appliance` domain of its own, remove this integration.
+
+## Development
+
+```bash
+pip install -r requirements_test.txt
+pytest
+```
+
+Tests use fake entities shaped like each integration creates them. To add a brand, add a profile to `custom_components/appliance/discovery.py` and a test to `tests/test_brands.py`.
+
+## License
+
+MIT

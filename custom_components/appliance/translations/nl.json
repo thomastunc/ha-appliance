@@ -1,0 +1,343 @@
+{
+  "title": "Appliance",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Apparaat toevoegen",
+        "description": "Kies het apparaat waarvan je het appliance maakt, bijvoorbeeld een oven of vaatwasser uit Home Connect, Miele, SmartThings, LG ThinQ, Whirlpool of Matter. In de volgende stap worden de entiteiten automatisch gekoppeld; bij andere merken is dat een beste gok die je kunt corrigeren. Laat leeg om alles zelf te kiezen.",
+        "data": {
+          "source_device": "Apparaat"
+        }
+      },
+      "entities": {
+        "title": "Controleer de entiteiten",
+        "data": {
+          "device_class": "Type",
+          "auto_discover": "Nieuwe entiteiten automatisch blijven koppelen",
+          "name": "Naam"
+        },
+        "data_description": {
+          "auto_discover": "Home Connect maakt sommige entiteiten, zoals de oventemperatuur, pas aan als er een programma is gekozen. Met deze optie aan worden ze gekoppeld zodra ze verschijnen."
+        },
+        "sections": {
+          "status": {
+            "name": "Status",
+            "data": {
+              "operation_state": "Status",
+              "power": "Aan/uit-schakelaar",
+              "door": "Deur",
+              "remote_start": "Start op afstand toegestaan"
+            }
+          },
+          "program": {
+            "name": "Programma en bediening",
+            "data": {
+              "selected_program": "Geselecteerd programma",
+              "active_program": "Actief programma (kiezen start het)",
+              "start": "Startknop of script",
+              "pause": "Pauzeknop",
+              "resume": "Hervatknop",
+              "stop": "Stopknop",
+              "delayed_start": "Uitgestelde start (start over)"
+            }
+          },
+          "progress": {
+            "name": "Tijd en voortgang",
+            "data": {
+              "finish_time": "Eindtijd (tijdstip)",
+              "remaining_time": "Resterende tijd (duur)",
+              "elapsed_time": "Verstreken tijd",
+              "progress": "Voortgang (%)"
+            }
+          },
+          "temperature": {
+            "name": "Temperatuur",
+            "data": {
+              "target_temperature": "Ingestelde temperatuur",
+              "current_temperature": "Huidige temperatuur"
+            }
+          },
+          "extras": {
+            "name": "Programma-opties en meldingen",
+            "data": {
+              "program_options": "Programma-opties",
+              "alerts": "Meldingen"
+            },
+            "data_description": {
+              "program_options": "Schakelaars, getallen of keuzes die als instelling in de dialoog staan, zoals halve lading of Vario Speed.",
+              "alerts": "Sensoren die ergens voor waarschuwen, zoals zout of glansspoelmiddel dat bijna op is."
+            }
+          }
+        },
+        "description": "{found} rollen zijn automatisch ingevuld. Pas aan wat niet klopt; lege velden worden overgeslagen."
+      }
+    },
+    "abort": {
+      "already_configured": "Voor dit apparaat bestaat al een appliance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entiteiten van het apparaat",
+        "data": {
+          "device_class": "Type",
+          "auto_discover": "Nieuwe entiteiten automatisch blijven koppelen"
+        },
+        "data_description": {
+          "auto_discover": "Home Connect maakt sommige entiteiten, zoals de oventemperatuur, pas aan als er een programma is gekozen. Met deze optie aan worden ze gekoppeld zodra ze verschijnen."
+        },
+        "sections": {
+          "status": {
+            "name": "Status",
+            "data": {
+              "operation_state": "Status",
+              "power": "Aan/uit-schakelaar",
+              "door": "Deur",
+              "remote_start": "Start op afstand toegestaan"
+            }
+          },
+          "program": {
+            "name": "Programma en bediening",
+            "data": {
+              "selected_program": "Geselecteerd programma",
+              "active_program": "Actief programma (kiezen start het)",
+              "start": "Startknop of script",
+              "pause": "Pauzeknop",
+              "resume": "Hervatknop",
+              "stop": "Stopknop",
+              "delayed_start": "Uitgestelde start (start over)"
+            }
+          },
+          "progress": {
+            "name": "Tijd en voortgang",
+            "data": {
+              "finish_time": "Eindtijd (tijdstip)",
+              "remaining_time": "Resterende tijd (duur)",
+              "elapsed_time": "Verstreken tijd",
+              "progress": "Voortgang (%)"
+            }
+          },
+          "temperature": {
+            "name": "Temperatuur",
+            "data": {
+              "target_temperature": "Ingestelde temperatuur",
+              "current_temperature": "Huidige temperatuur"
+            }
+          },
+          "extras": {
+            "name": "Programma-opties en meldingen",
+            "data": {
+              "program_options": "Programma-opties",
+              "alerts": "Meldingen"
+            },
+            "data_description": {
+              "program_options": "Schakelaars, getallen of keuzes die als instelling in de dialoog staan, zoals halve lading of Vario Speed.",
+              "alerts": "Sensoren die ergens voor waarschuwen, zoals zout of glansspoelmiddel dat bijna op is."
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "device_class": {
+      "options": {
+        "oven": "Oven",
+        "dishwasher": "Vaatwasser",
+        "washer": "Wasmachine",
+        "dryer": "Droger",
+        "washer_dryer": "Was-droogcombinatie",
+        "coffee_maker": "Koffiemachine",
+        "hood": "Afzuigkap",
+        "cooktop": "Kookplaat",
+        "other": "Overig"
+      }
+    }
+  },
+  "entity_component": {
+    "_": {
+      "name": "Apparaat",
+      "state": {
+        "off": "Uit",
+        "idle": "Inactief",
+        "ready": "Gereed",
+        "delayed_start": "Uitgestelde start",
+        "running": "Bezig",
+        "paused": "Gepauzeerd",
+        "action_required": "Actie vereist",
+        "finished": "Klaar",
+        "aborting": "Wordt gestopt",
+        "error": "Fout"
+      },
+      "state_attributes": {
+        "program": {
+          "name": "Programma"
+        },
+        "program_list": {
+          "name": "Programma's"
+        },
+        "active_program": {
+          "name": "Actief programma"
+        },
+        "finish_time": {
+          "name": "Eindtijd"
+        },
+        "remaining_time": {
+          "name": "Resterende tijd"
+        },
+        "elapsed_time": {
+          "name": "Verstreken tijd"
+        },
+        "progress": {
+          "name": "Voortgang"
+        },
+        "door": {
+          "name": "Deur"
+        },
+        "target_temperature": {
+          "name": "Ingestelde temperatuur"
+        },
+        "current_temperature": {
+          "name": "Huidige temperatuur"
+        },
+        "remote_start_allowed": {
+          "name": "Start op afstand toegestaan"
+        },
+        "delayed_start": {
+          "name": "Uitgestelde start"
+        },
+        "raw_state": {
+          "name": "Ruwe status"
+        },
+        "entities": {
+          "name": "Entiteiten"
+        },
+        "program_options": {
+          "name": "Programma-opties"
+        },
+        "alerts": {
+          "name": "Meldingen"
+        },
+        "active_alerts": {
+          "name": "Actieve meldingen"
+        }
+      }
+    },
+    "oven": {
+      "name": "Oven",
+      "state": {
+        "running": "Aan het verwarmen"
+      }
+    },
+    "dishwasher": {
+      "name": "Vaatwasser"
+    },
+    "washer": {
+      "name": "Wasmachine"
+    },
+    "dryer": {
+      "name": "Droger"
+    },
+    "washer_dryer": {
+      "name": "Was-droogcombinatie"
+    },
+    "coffee_maker": {
+      "name": "Koffiemachine"
+    },
+    "hood": {
+      "name": "Afzuigkap"
+    },
+    "cooktop": {
+      "name": "Kookplaat"
+    },
+    "other": {
+      "name": "Overig"
+    }
+  },
+  "services": {
+    "start": {
+      "name": "Starten",
+      "description": "Start een programma.",
+      "fields": {
+        "program": {
+          "name": "Programma",
+          "description": "Programma om te starten in plaats van het geselecteerde."
+        },
+        "delay": {
+          "name": "Start over",
+          "description": "Zo lang wachten voor het starten."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pauzeren",
+      "description": "Pauzeert het lopende programma.",
+      "fields": {}
+    },
+    "resume": {
+      "name": "Hervatten",
+      "description": "Hervat het gepauzeerde programma.",
+      "fields": {}
+    },
+    "stop": {
+      "name": "Stoppen",
+      "description": "Stopt het lopende programma.",
+      "fields": {}
+    },
+    "select_program": {
+      "name": "Programma kiezen",
+      "description": "Kiest een programma zonder het te starten.",
+      "fields": {
+        "program": {
+          "name": "Programma",
+          "description": "Programmasleutel, zoals in het attribuut program_list."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Temperatuur instellen",
+      "description": "Stelt de doeltemperatuur in.",
+      "fields": {
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "Doeltemperatuur."
+        }
+      }
+    },
+    "set_delayed_start": {
+      "name": "Uitgestelde start instellen",
+      "description": "Stelt in hoe lang er gewacht wordt voor het programma start.",
+      "fields": {
+        "delay": {
+          "name": "Start over",
+          "description": "Tijd tot het programma start."
+        }
+      }
+    },
+    "turn_on": {
+      "name": "Aanzetten",
+      "description": "Zet het apparaat aan.",
+      "fields": {}
+    },
+    "turn_off": {
+      "name": "Uitzetten",
+      "description": "Zet het apparaat uit.",
+      "fields": {}
+    }
+  },
+  "exceptions": {
+    "role_missing": {
+      "message": "Dit apparaat heeft geen entiteit voor {role}. Voeg er een toe in de opties van de integratie."
+    },
+    "role_not_actionable": {
+      "message": "{entity_id} kan hiervandaan niet bediend worden."
+    },
+    "unknown_program": {
+      "message": "Onbekend programma: {program}."
+    },
+    "no_program": {
+      "message": "Er is geen programma geselecteerd."
+    }
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "title": "Appliance",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add an appliance",
+        "description": "Choose the device the appliance is built from, such as an oven or dishwasher from Home Connect, Miele, SmartThings, LG ThinQ, Whirlpool or Matter. Its entities are matched automatically in the next step; for other brands the matching is a best guess you can correct. Leave empty to pick every entity yourself.",
+        "data": {
+          "source_device": "Device"
+        }
+      },
+      "entities": {
+        "title": "Check the entities",
+        "data": {
+          "device_class": "Type",
+          "auto_discover": "Keep matching new entities automatically",
+          "name": "Name"
+        },
+        "data_description": {
+          "auto_discover": "Home Connect only creates some entities, such as the oven temperature, once a program is selected. With this on they are picked up when they appear."
+        },
+        "sections": {
+          "status": {
+            "name": "Status",
+            "data": {
+              "operation_state": "Operation state",
+              "power": "Power switch",
+              "door": "Door",
+              "remote_start": "Remote start allowed"
+            }
+          },
+          "program": {
+            "name": "Program and controls",
+            "data": {
+              "selected_program": "Selected program",
+              "active_program": "Active program (selecting starts it)",
+              "start": "Start button or script",
+              "pause": "Pause button",
+              "resume": "Resume button",
+              "stop": "Stop button",
+              "delayed_start": "Delayed start (start in)"
+            }
+          },
+          "progress": {
+            "name": "Time and progress",
+            "data": {
+              "finish_time": "Finish time (timestamp)",
+              "remaining_time": "Remaining time (duration)",
+              "elapsed_time": "Elapsed time",
+              "progress": "Progress (%)"
+            }
+          },
+          "temperature": {
+            "name": "Temperature",
+            "data": {
+              "target_temperature": "Target temperature",
+              "current_temperature": "Current temperature"
+            }
+          },
+          "extras": {
+            "name": "Program options and alerts",
+            "data": {
+              "program_options": "Program options",
+              "alerts": "Alerts"
+            },
+            "data_description": {
+              "program_options": "Switches, numbers or selects shown as settings in the dialog, such as half load or Vario Speed.",
+              "alerts": "Sensors that warn about something, such as salt or rinse aid running low."
+            }
+          }
+        },
+        "description": "{found} roles were filled in automatically. Change anything that is wrong; empty fields are skipped."
+      }
+    },
+    "abort": {
+      "already_configured": "This device already has an appliance."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Appliance entities",
+        "data": {
+          "device_class": "Type",
+          "auto_discover": "Keep matching new entities automatically"
+        },
+        "data_description": {
+          "auto_discover": "Home Connect only creates some entities, such as the oven temperature, once a program is selected. With this on they are picked up when they appear."
+        },
+        "sections": {
+          "status": {
+            "name": "Status",
+            "data": {
+              "operation_state": "Operation state",
+              "power": "Power switch",
+              "door": "Door",
+              "remote_start": "Remote start allowed"
+            }
+          },
+          "program": {
+            "name": "Program and controls",
+            "data": {
+              "selected_program": "Selected program",
+              "active_program": "Active program (selecting starts it)",
+              "start": "Start button or script",
+              "pause": "Pause button",
+              "resume": "Resume button",
+              "stop": "Stop button",
+              "delayed_start": "Delayed start (start in)"
+            }
+          },
+          "progress": {
+            "name": "Time and progress",
+            "data": {
+              "finish_time": "Finish time (timestamp)",
+              "remaining_time": "Remaining time (duration)",
+              "elapsed_time": "Elapsed time",
+              "progress": "Progress (%)"
+            }
+          },
+          "temperature": {
+            "name": "Temperature",
+            "data": {
+              "target_temperature": "Target temperature",
+              "current_temperature": "Current temperature"
+            }
+          },
+          "extras": {
+            "name": "Program options and alerts",
+            "data": {
+              "program_options": "Program options",
+              "alerts": "Alerts"
+            },
+            "data_description": {
+              "program_options": "Switches, numbers or selects shown as settings in the dialog, such as half load or Vario Speed.",
+              "alerts": "Sensors that warn about something, such as salt or rinse aid running low."
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "device_class": {
+      "options": {
+        "oven": "Oven",
+        "dishwasher": "Dishwasher",
+        "washer": "Washing machine",
+        "dryer": "Dryer",
+        "washer_dryer": "Washer-dryer",
+        "coffee_maker": "Coffee machine",
+        "hood": "Cooker hood",
+        "cooktop": "Cooktop",
+        "other": "Other"
+      }
+    }
+  },
+  "entity_component": {
+    "_": {
+      "name": "Appliance",
+      "state": {
+        "off": "Off",
+        "idle": "Idle",
+        "ready": "Ready",
+        "delayed_start": "Delayed start",
+        "running": "Running",
+        "paused": "Paused",
+        "action_required": "Action required",
+        "finished": "Finished",
+        "aborting": "Stopping",
+        "error": "Error"
+      },
+      "state_attributes": {
+        "program": {
+          "name": "Program"
+        },
+        "program_list": {
+          "name": "Programs"
+        },
+        "active_program": {
+          "name": "Active program"
+        },
+        "finish_time": {
+          "name": "Finish time"
+        },
+        "remaining_time": {
+          "name": "Remaining time"
+        },
+        "elapsed_time": {
+          "name": "Elapsed time"
+        },
+        "progress": {
+          "name": "Progress"
+        },
+        "door": {
+          "name": "Door"
+        },
+        "target_temperature": {
+          "name": "Target temperature"
+        },
+        "current_temperature": {
+          "name": "Current temperature"
+        },
+        "remote_start_allowed": {
+          "name": "Remote start allowed"
+        },
+        "delayed_start": {
+          "name": "Delayed start"
+        },
+        "raw_state": {
+          "name": "Raw state"
+        },
+        "entities": {
+          "name": "Entities"
+        },
+        "program_options": {
+          "name": "Program options"
+        },
+        "alerts": {
+          "name": "Alerts"
+        },
+        "active_alerts": {
+          "name": "Active alerts"
+        }
+      }
+    },
+    "oven": {
+      "name": "Oven",
+      "state": {
+        "running": "Heating"
+      }
+    },
+    "dishwasher": {
+      "name": "Dishwasher"
+    },
+    "washer": {
+      "name": "Washing machine"
+    },
+    "dryer": {
+      "name": "Dryer"
+    },
+    "washer_dryer": {
+      "name": "Washer-dryer"
+    },
+    "coffee_maker": {
+      "name": "Coffee machine"
+    },
+    "hood": {
+      "name": "Cooker hood"
+    },
+    "cooktop": {
+      "name": "Cooktop"
+    },
+    "other": {
+      "name": "Other"
+    }
+  },
+  "services": {
+    "start": {
+      "name": "Start",
+      "description": "Starts a program.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Program to start instead of the selected one."
+        },
+        "delay": {
+          "name": "Start in",
+          "description": "Wait this long before starting."
+        }
+      }
+    },
+    "pause": {
+      "name": "Pause",
+      "description": "Pauses the running program.",
+      "fields": {}
+    },
+    "resume": {
+      "name": "Resume",
+      "description": "Resumes the paused program.",
+      "fields": {}
+    },
+    "stop": {
+      "name": "Stop",
+      "description": "Stops the running program.",
+      "fields": {}
+    },
+    "select_program": {
+      "name": "Select program",
+      "description": "Selects a program without starting it.",
+      "fields": {
+        "program": {
+          "name": "Program",
+          "description": "Program key, as in the program_list attribute."
+        }
+      }
+    },
+    "set_temperature": {
+      "name": "Set temperature",
+      "description": "Sets the target temperature.",
+      "fields": {
+        "temperature": {
+          "name": "Temperature",
+          "description": "Target temperature."
+        }
+      }
+    },
+    "set_delayed_start": {
+      "name": "Set delayed start",
+      "description": "Sets how long to wait before the program starts.",
+      "fields": {
+        "delay": {
+          "name": "Start in",
+          "description": "Time until the program starts."
+        }
+      }
+    },
+    "turn_on": {
+      "name": "Turn on",
+      "description": "Switches the appliance on.",
+      "fields": {}
+    },
+    "turn_off": {
+      "name": "Turn off",
+      "description": "Switches the appliance off.",
+      "fields": {}
+    }
+  },
+  "exceptions": {
+    "role_missing": {
+      "message": "This appliance has no entity for {role}. Add one in the integration options."
+    },
+    "role_not_actionable": {
+      "message": "{entity_id} cannot be controlled from here."
+    },
+    "unknown_program": {
+      "message": "Unknown program: {program}."
+    },
+    "no_program": {
+      "message": "No program selected."
+    }
+  }
+}

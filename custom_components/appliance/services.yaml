@@ -1,0 +1,63 @@
+start:
+  target:
+    entity:
+      domain: appliance
+  fields:
+    program:
+      example: dishcare_dishwasher_program_eco_50
+      selector:
+        text:
+    delay:
+      selector:
+        duration:
+pause:
+  target:
+    entity:
+      domain: appliance
+resume:
+  target:
+    entity:
+      domain: appliance
+stop:
+  target:
+    entity:
+      domain: appliance
+select_program:
+  target:
+    entity:
+      domain: appliance
+  fields:
+    program:
+      required: true
+      example: cooking_oven_program_heating_mode_hot_air
+      selector:
+        text:
+set_temperature:
+  target:
+    entity:
+      domain: appliance
+  fields:
+    temperature:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: "°C"
+set_delayed_start:
+  target:
+    entity:
+      domain: appliance
+  fields:
+    delay:
+      required: true
+      selector:
+        duration:
+turn_on:
+  target:
+    entity:
+      domain: appliance
+turn_off:
+  target:
+    entity:
+      domain: appliance
