@@ -185,9 +185,25 @@
     }
   };
 
-  const accent = (dc) => (["oven", "microwave", "cooktop", "hood"].includes(dc)
-    ? "var(--appliance-oven-color, var(--orange-color, #ff9800))"
-    : `var(--appliance-${dc || "other"}-color, var(--state-icon-active-color, var(--primary-color)))`);
+  // One colour per type, from Home Assistant's own palette. A theme can set
+  // --appliance-<type>-color to change it; a tile's `color:` wins over both.
+  const TYPE_COLOURS = {
+    oven: ["orange", "#ff9800"],
+    microwave: ["amber", "#ffc107"],
+    cooktop: ["red", "#f44336"],
+    hood: ["blue-grey", "#607d8b"],
+    dishwasher: ["blue", "#2196f3"],
+    washer: ["cyan", "#00bcd4"],
+    dryer: ["deep-orange", "#ff6f22"],
+    washer_dryer: ["teal", "#009688"],
+    coffee_maker: ["brown", "#795548"],
+  };
+  const accent = (dc) => {
+    const [name, hex] = TYPE_COLOURS[dc] || [];
+    return name
+      ? `var(--appliance-${dc}-color, var(--${name}-color, ${hex}))`
+      : "var(--appliance-other-color, var(--primary-color))";
+  };
   const unit = (s) => s.attributes.temperature_unit || "°C";
 
   // Shared look for buttons, close to Home Assistant's own control buttons.

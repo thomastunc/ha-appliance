@@ -3,7 +3,6 @@
     "_": {
       "default": "mdi:power-plug",
       "state": {
-        "off": "mdi:power-plug-off",
         "error": "mdi:alert-circle"
       }
     },
@@ -16,14 +15,12 @@
     "microwave": {
       "default": "mdi:microwave",
       "state": {
-        "off": "mdi:microwave-off",
         "error": "mdi:alert-circle"
       }
     },
     "dishwasher": {
       "default": "mdi:dishwasher",
       "state": {
-        "off": "mdi:dishwasher-off",
         "error": "mdi:dishwasher-alert",
         "action_required": "mdi:dishwasher-alert"
       }
@@ -31,7 +28,6 @@
     "washer": {
       "default": "mdi:washing-machine",
       "state": {
-        "off": "mdi:washing-machine-off",
         "error": "mdi:washing-machine-alert",
         "action_required": "mdi:washing-machine-alert"
       }
@@ -39,7 +35,6 @@
     "dryer": {
       "default": "mdi:tumble-dryer",
       "state": {
-        "off": "mdi:tumble-dryer-off",
         "error": "mdi:tumble-dryer-alert",
         "action_required": "mdi:tumble-dryer-alert"
       }
@@ -47,20 +42,19 @@
     "washer_dryer": {
       "default": "mdi:washing-machine",
       "state": {
-        "off": "mdi:washing-machine-off",
-        "error": "mdi:washing-machine-alert"
+        "error": "mdi:washing-machine-alert",
+        "action_required": "mdi:washing-machine-alert"
       }
     },
     "coffee_maker": {
       "default": "mdi:coffee-maker",
       "state": {
-        "off": "mdi:coffee-maker-outline"
+        "error": "mdi:alert-circle"
       }
     },
     "hood": {
       "default": "mdi:fan",
       "state": {
-        "off": "mdi:fan-off",
         "error": "mdi:fan-alert"
       }
     },

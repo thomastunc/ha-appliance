@@ -287,7 +287,8 @@ async def test_translations_and_icons_load(hass: HomeAssistant) -> None:
     flow = await async_get_translations(hass, "nl", "config", [DOMAIN])
     assert flow["component.appliance.config.step.entities.sections.program.name"] == "Programma en bediening"
     icons = await async_get_icons(hass, "entity_component", [DOMAIN])
-    assert icons[DOMAIN]["dishwasher"]["state"]["off"] == "mdi:dishwasher-off"
+    assert icons[DOMAIN]["dishwasher"]["state"]["error"] == "mdi:dishwasher-alert"
+    assert "off" not in icons[DOMAIN]["dishwasher"]["state"]
 
 
 async def test_icon_follows_type_and_state(hass: HomeAssistant) -> None:
@@ -296,11 +297,12 @@ async def test_icon_follows_type_and_state(hass: HomeAssistant) -> None:
     assert hass.states.get("appliance.vaatwasser").attributes["icon"] == "mdi:dishwasher"
     hass.states.async_set("switch.keuken_vaatwasser_aan_uit", "off")
     await hass.async_block_till_done()
-    assert hass.states.get("appliance.vaatwasser").attributes["icon"] == "mdi:dishwasher-off"
+    assert hass.states.get("appliance.vaatwasser").attributes["icon"] == "mdi:dishwasher"  # off stays neutral
 
     from custom_components.appliance.entity import icon_for
 
     assert icon_for("oven", "running") == "mdi:stove"
     assert icon_for("washer", "error") == "mdi:washing-machine-alert"
-    assert icon_for(None, "off") == "mdi:power-plug-off"
+    assert icon_for(None, "off") == "mdi:power-plug"
+    assert icon_for("dishwasher", "error") == "mdi:dishwasher-alert"
     assert icon_for("unknown_type", "running") == "mdi:power-plug"
