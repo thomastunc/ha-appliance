@@ -12,6 +12,7 @@ Home Assistant has entities for lights, climate and covers, but not for an oven,
   <img src="docs/tiles.png" alt="Tile cards for a dishwasher and an oven" width="560"><br>
   <img src="docs/dialog_dw_running.png" alt="Dishwasher dialog" width="300">
   <img src="docs/dialog_oven_dark.png" alt="Oven dialog, dark theme" width="300">
+  <img src="docs/program_picker.png" alt="Program picker, grouped" width="300">
 </p>
 
 ## Install
@@ -69,7 +70,7 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 | `custom:appliance-controls` | start, pause, resume, stop, on |
 | `custom:appliance-temperature` | target temperature stepper |
 
-**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
+**Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. Long program lists (an oven easily has 18) collapse into one picker, grouped into heating, microwave, grill, steam and special, with your recently used programs as shortcuts. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
 
 ## Dashboard
 
@@ -129,6 +130,7 @@ data:
 - `appliance` is not a core domain, so Assist, Google Assistant and Alexa don't know it.
 - The integration icon needs Home Assistant 2026.3 or newer.
 - The tile colour can't follow the appliance type, so set `color:` on the card.
+- After an update, the browser loads the new frontend by itself: its URL carries a hash of the file.
 - If Home Assistant ever adds an `appliance` domain of its own, remove this integration.
 
 ## Development

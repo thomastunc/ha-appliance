@@ -26,7 +26,8 @@
       close: "Close", open: "Open", closed: "Closed", locked: "Locked", no_program: "No program",
       remote_hint: "Remote start is off. Press the remote start button on the appliance first.",
       program_locked: "The program can't be changed while it runs.", min: "min", h: "h",
-      info: "Details",
+      info: "Details", choose_program: "Choose a program", recent: "Recent",
+      g_microwave: "Microwave", g_heating: "Heating", g_grill: "Grill", g_steam: "Steam", g_special: "Special", g_other: "Other",
     },
     nl: {
       start: "Starten", start_at: "Start om {time}", pause: "Pauzeren", resume: "Hervatten", stop: "Stoppen",
@@ -38,7 +39,8 @@
       close: "Sluiten", open: "Open", closed: "Dicht", locked: "Vergrendeld", no_program: "Geen programma",
       remote_hint: "Start op afstand staat uit. Druk eerst op de knop voor start op afstand op het apparaat.",
       program_locked: "Het programma kan niet gewijzigd worden terwijl het loopt.", min: "min", h: "u",
-      info: "Details",
+      info: "Details", choose_program: "Kies een programma", recent: "Recent",
+      g_microwave: "Magnetron", g_heating: "Verwarmen", g_grill: "Grill", g_steam: "Stoom", g_special: "Speciaal", g_other: "Overig",
     },
   };
   const lang = (hass) => (hass?.locale?.language || hass?.language || "en").split("-")[0];
@@ -98,6 +100,44 @@
       } catch (_) { /* fall through */ }
     }
     return prettyKey(program);
+  };
+
+  // Group long program lists by what the program key says it does. Works on
+  // Home Connect keys and on anything else with recognisable words in it.
+  const GROUPS = [
+    ["g_microwave", /microwave|magnetron/],
+    ["g_steam", /steam|stoom|sous_vide/],
+    ["g_grill", /grill|broil/],
+    ["g_special", /pre_?heat|keep_warm|warm_hold|defrost|frozen|slow_cook|proof|clean|descal|care|rinse|ovenware|plate/],
+  ];
+  const groupOf = (program) => {
+    const key = String(program).toLowerCase();
+    return (GROUPS.find(([, re]) => re.test(key)) || ["g_heating"])[0];
+  };
+  const groupPrograms = (list) => {
+    const groups = new Map();
+    for (const p of list) {
+      const g = groupOf(p);
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(p);
+    }
+    // Grouping only helps when there is more than one real group.
+    if (groups.size < 2) return [["", list]];
+    const order = ["g_heating", "g_microwave", "g_grill", "g_steam", "g_special"];
+    return [...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  };
+  const MANY_PROGRAMS = 8;
+
+  // Recently used programs, per browser. Storage can be missing or blocked.
+  const recentKey = (entityId) => `appliance-recent:${entityId}`;
+  const getRecent = (entityId) => {
+    try { return JSON.parse(localStorage.getItem(recentKey(entityId)) || "[]"); } catch (_) { return []; }
+  };
+  const pushRecent = (entityId, program) => {
+    try {
+      const list = [program, ...getRecent(entityId).filter((p) => p !== program)].slice(0, 4);
+      localStorage.setItem(recentKey(entityId), JSON.stringify(list));
+    } catch (_) { /* ignore */ }
   };
 
   const entityName = (hass, appliance, entityId) => {
@@ -245,16 +285,22 @@
     render(hass, s) {
       const list = s.attributes.program_list || [];
       const current = s.attributes.program;
-      const opts = (current && !list.includes(current) ? [current, ...list] : list)
-        .map((p) => `<option value="${esc(p)}" ${p === current ? "selected" : ""}>${esc(programLabel(hass, s, p))}</option>`);
+      const opt = (p) => `<option value="${esc(p)}" ${p === current ? "selected" : ""}>${esc(programLabel(hass, s, p))}</option>`;
+      const groups = list.length > MANY_PROGRAMS ? groupPrograms(list) : [["", list]];
+      const opts = groups.map(([g, items]) => g
+        ? `<optgroup label="${esc(t(hass, g))}">${items.map(opt).join("")}</optgroup>`
+        : items.map(opt).join(""));
+      if (current && !list.includes(current)) opts.unshift(opt(current));
       if (!current) opts.unshift(`<option value="" selected disabled>${esc(t(hass, "program"))}</option>`);
       return `<div class="row"><select ${isActive(s) ? "disabled" : ""} aria-label="${esc(t(hass, "program"))}">${opts.join("")}</select></div>`;
     }
     bind(hass, s) {
       const sel = this.shadowRoot.querySelector("select");
       sel?.addEventListener("click", (e) => e.stopPropagation());
-      sel?.addEventListener("change", () =>
-        call(hass, "appliance", "select_program", { entity_id: s.entity_id, program: sel.value }));
+      sel?.addEventListener("change", () => {
+        pushRecent(s.entity_id, sel.value);
+        call(hass, "appliance", "select_program", { entity_id: s.entity_id, program: sel.value });
+      });
     }
   }
 
@@ -367,6 +413,19 @@
             background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
     .chip.on { background: var(--ap-color); color: var(--text-primary-color, #fff); }
     .chip:not(:disabled):not(.on):hover { background: color-mix(in srgb, var(--ap-color) 22%, transparent); }
+    .picker { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+              height: 52px; padding: 0 12px 0 16px; border-radius: 14px; font-size: 16px; text-align: left;
+              background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
+    .picker:not(:disabled):hover { background: color-mix(in srgb, var(--ap-color) 16%, transparent); }
+    .picker svg { color: var(--secondary-text-color); transition: transform .15s; flex: none; }
+    .picker.open svg { transform: rotate(180deg); }
+    .picker .pl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .picker .muted { color: var(--secondary-text-color); }
+    .plist { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .grp { font-size: 12px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase;
+           color: var(--secondary-text-color); margin: 6px 0 2px; }
+    .recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    .recent > span { font-size: 13px; color: var(--secondary-text-color); margin-right: 2px; }
     .note { font-size: 13px; color: var(--secondary-text-color); margin-top: 6px; }
     .actions { display: flex; gap: 8px; } .actions .btn { flex: 1; height: 48px; font-size: 15px; }
     .stepper { display: flex; align-items: center; gap: 8px; }
@@ -422,7 +481,7 @@
       const hass = getHass();
       const s = hass?.states[this.entityId];
       if (!s) { this.close(); return; }
-      const sig = JSON.stringify([s.last_updated, s.state, this._tracked(hass, s), this._delay, this._pendingTemp, lang(hass)]);
+      const sig = JSON.stringify([s.last_updated, s.state, this._tracked(hass, s), this._delay, this._pendingTemp, this._programsOpen, lang(hass)]);
       if (force || sig !== this._sig) {
         this._sig = sig;
         const scroll = this.shadowRoot.querySelector(".dlg")?.scrollTop || 0;
@@ -516,17 +575,39 @@
       if (!isActive(s) && st !== "off" && has(s, F.TURN_ON_OFF)) b.push(["turn_off", "power", "", t(hass, "turn_off")]);
       if (!b.length) return "";
       const remoteOff = s.attributes.remote_start_allowed === false && b.some(([x]) => x === "start");
+      // Starting through the program select (Home Connect) needs a program first.
+      const needsProgram = !s.attributes.program && !(s.attributes.entities || {}).start;
+      const startOff = remoteOff || needsProgram;
       return `<div><div class="actions">${b.map(([svc, ic, cls, label]) =>
-        `<button class="btn ${cls}" data-svc="${svc}" ${svc === "start" && remoteOff ? "disabled" : ""}>${icon(ic, 20)}<span>${esc(label)}</span></button>`).join("")}</div>
+        `<button class="btn ${cls}" data-svc="${svc}" ${svc === "start" && startOff ? "disabled" : ""}>${icon(ic, 20)}<span>${esc(label)}</span></button>`).join("")}</div>
         ${remoteOff ? `<div class="note">${esc(t(hass, "remote_hint"))}</div>` : ""}</div>`;
     }
 
     _programs(hass, s, active) {
       const list = s.attributes.program_list || [];
       if (!list.length) return "";
-      return `<section><h3>${esc(t(hass, "programs"))}</h3><div class="chips">${list.map((p) =>
-        `<button class="chip ${p === s.attributes.program ? "on" : ""}" data-program="${esc(p)}" ${active ? "disabled" : ""}>${esc(programLabel(hass, s, p))}</button>`).join("")}</div>
-        ${active ? `<div class="note">${esc(t(hass, "program_locked"))}</div>` : ""}</section>`;
+      const current = s.attributes.program;
+      const chip = (p) =>
+        `<button class="chip ${p === current ? "on" : ""}" data-program="${esc(p)}" ${active ? "disabled" : ""}>${esc(programLabel(hass, s, p))}</button>`;
+      const locked = active ? `<div class="note">${esc(t(hass, "program_locked"))}</div>` : "";
+
+      if (list.length <= MANY_PROGRAMS) {
+        return `<section><h3>${esc(t(hass, "programs"))}</h3><div class="chips">${list.map(chip).join("")}</div>${locked}</section>`;
+      }
+
+      // Many programs: one picker row, recent ones as shortcuts, grouped list on demand.
+      const open = this._programsOpen && !active;
+      const recent = getRecent(s.entity_id).filter((p) => list.includes(p) && p !== current).slice(0, 3);
+      const label = current ? programLabel(hass, s, current) : t(hass, "choose_program");
+      const groupHtml = groupPrograms(list).map(([g, items]) =>
+        `${g ? `<div class="grp">${esc(t(hass, g))}</div>` : ""}<div class="chips">${items.map(chip).join("")}</div>`).join("");
+      return `<section><h3>${esc(t(hass, "program"))}</h3>
+        <button class="picker ${open ? "open" : ""}" data-picker ${active ? "disabled" : ""}>
+          <span class="pl ${current ? "" : "muted"}">${esc(label)}</span>${icon("chevron", 22)}
+        </button>
+        ${open ? `<div class="plist">${groupHtml}</div>` : ""}
+        ${!open && !active && recent.length ? `<div class="recent"><span>${esc(t(hass, "recent"))}</span>${recent.map(chip).join("")}</div>` : ""}
+        ${locked}</section>`;
     }
 
     _temperature(hass, s) {
@@ -606,8 +687,16 @@
         call(hass, "appliance", el.dataset.svc, data);
         this._delay = 0;
       }));
-      $("[data-program]").forEach((el) => el.addEventListener("click", () =>
-        call(hass, "appliance", "select_program", { entity_id: id, program: el.dataset.program })));
+      $("[data-picker]").forEach((el) => el.addEventListener("click", () => {
+        this._programsOpen = !this._programsOpen;
+        this._refresh(true);
+      }));
+      $("[data-program]").forEach((el) => el.addEventListener("click", () => {
+        this._programsOpen = false;
+        pushRecent(id, el.dataset.program);
+        call(hass, "appliance", "select_program", { entity_id: id, program: el.dataset.program });
+        this._refresh(true);
+      }));
       $("[data-temp]").forEach((el) => el.addEventListener("click", () => {
         const a = s.attributes;
         const base = this._pendingTemp ?? a.target_temperature;

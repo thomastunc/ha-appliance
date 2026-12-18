@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -170,6 +172,20 @@ def normalise_state(raw: str) -> str:
     return key
 
 ALERT_ACTIVE = {"present", STATE_ON, "problem"}
+
+# The same icons as icons.json. The frontend does not pick up entity_component
+# icons for a domain it doesn't know, so the entity also sets them itself.
+_ICONS: dict[str, dict] = json.loads(
+    (Path(__file__).parent / "icons.json").read_text(encoding="utf-8")
+)["entity_component"]
+
+
+def icon_for(device_class: str | None, state: str | None) -> str:
+    """Icon for a device class and state, falling back to the generic one."""
+    for key in (device_class, "_"):
+        if key and (entry := _ICONS.get(key)):
+            return entry.get("state", {}).get(state or "", entry["default"])
+    return "mdi:power-plug"
 
 _TIME_FACTORS = {"s": 1, "min": 60, "h": 3600, "d": 86400}
 
@@ -382,6 +398,11 @@ class ApplianceEntity(Entity):
         if result is None and power is not None:
             return ApplianceState.READY if power.state == STATE_ON else ApplianceState.OFF
         return result
+
+    @property
+    def icon(self) -> str:
+        """Icon for this type of appliance in its current state."""
+        return icon_for(self._attr_device_class, self.state)
 
     @property
     def is_active(self) -> bool:

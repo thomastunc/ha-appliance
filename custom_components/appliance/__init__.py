@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from pathlib import Path
 
@@ -79,7 +80,11 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(FRONTEND_URL, str(path), cache_headers=False)]
     )
-    add_extra_js_url(hass, f"{FRONTEND_URL}?v={VERSION}")
+    # A hash of the file in the URL, so browsers load a new version right after an update.
+    digest = await hass.async_add_executor_job(
+        lambda: hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    )
+    add_extra_js_url(hass, f"{FRONTEND_URL}?v={VERSION}-{digest}")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
