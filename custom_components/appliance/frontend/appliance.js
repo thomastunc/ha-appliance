@@ -7,7 +7,7 @@
   if (window.__applianceFrontendLoaded) return;
   window.__applianceFrontendLoaded = true;
 
-  const VERSION = "0.2.1";
+  const VERSION = "0.2.2";
   const F = {
     START: 1, PAUSE: 2, RESUME: 4, STOP: 8, SELECT_PROGRAM: 16, PROGRESS: 32,
     TARGET_TEMPERATURE: 64, CURRENT_TEMPERATURE: 128, DELAYED_START: 256, TURN_ON_OFF: 512,
