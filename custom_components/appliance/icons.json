@@ -10,7 +10,6 @@
     "oven": {
       "default": "mdi:stove",
       "state": {
-        "off": "mdi:stove",
         "error": "mdi:alert-circle"
       }
     },
@@ -48,8 +47,7 @@
     "coffee_maker": {
       "default": "mdi:coffee-maker",
       "state": {
-        "off": "mdi:coffee-maker-outline",
-        "running": "mdi:coffee-maker"
+        "off": "mdi:coffee-maker-outline"
       }
     },
     "hood": {

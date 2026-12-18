@@ -1,7 +1,6 @@
 # Appliance for Home Assistant
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomastunc&repository=ha-appliance&category=integration)
-[![Open your Home Assistant instance and start setting up Appliance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=appliance)
 
 [![Validate](https://github.com/thomastunc/ha-appliance/actions/workflows/validate.yml/badge.svg)](https://github.com/thomastunc/ha-appliance/actions/workflows/validate.yml)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
@@ -17,9 +16,9 @@ Home Assistant has entities for lights, climate and covers, but not for an oven,
 
 ## Install
 
-1. Click **Open in HACS** above. Or in HACS go to ⋮ → *Custom repositories*, add `https://github.com/thomastunc/ha-appliance` as *Integration*.
+1. Click the button above. Or in HACS go to ⋮ → *Custom repositories*, add `https://github.com/thomastunc/ha-appliance` as *Integration*.
 2. Download **Appliance** and restart Home Assistant.
-3. Click **Add integration** above, or go to *Settings → Devices & services → Add integration → Appliance*.
+3. Go to *Settings → Devices & services → Add integration → Appliance*, or use [this link](https://my.home-assistant.io/redirect/config_flow_start/?domain=appliance).
 4. Pick your appliance's device. Its entities are matched for you; check them and finish.
 
 The appliance entity is attached to the device you picked, so it shows up on that device's page and in its area. You don't need a dashboard resource either, because the integration loads its own frontend.
@@ -126,7 +125,9 @@ data:
 ## Notes
 
 - **Home Connect** creates some entities only after a program is selected, such as the oven setpoint. With *Keep matching new entities automatically* on, they are picked up when they appear. Starting remotely needs **remote start** enabled on the appliance; the dialog tells you when it isn't. Alerts like *Salt nearly empty* are disabled by default in Home Connect, so enable them on the device page.
+- Appliance is set up as a helper, because it adds its own entity type. You can find it under both *Integrations* and *Helpers*.
 - `appliance` is not a core domain, so Assist, Google Assistant and Alexa don't know it.
+- The integration icon needs Home Assistant 2026.3 or newer.
 - The tile colour can't follow the appliance type, so set `color:` on the card.
 - If Home Assistant ever adds an `appliance` domain of its own, remove this integration.
 
