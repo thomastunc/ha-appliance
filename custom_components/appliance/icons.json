@@ -53,14 +53,17 @@
       }
     },
     "hood": {
-      "default": "mdi:range-hood",
+      "default": "mdi:fan",
       "state": {
-        "off": "mdi:range-hood-off"
+        "off": "mdi:fan-off",
+        "error": "mdi:fan-alert"
       }
     },
     "cooktop": {
-      "default": "mdi:gas-burner",
-      "state": {}
+      "default": "mdi:induction",
+      "state": {
+        "error": "mdi:alert-circle"
+      }
     }
   },
   "services": {

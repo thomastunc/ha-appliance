@@ -295,3 +295,23 @@ async def test_manual_without_source_device(hass: HomeAssistant) -> None:
     device = dr.async_get(hass).async_get(ent.device_id)
     assert device.name == "Oude wasmachine"
     assert Role.POWER in (Role(k) for k in s.attributes["entities"])
+
+
+@pytest.mark.parametrize(
+    ("texts", "expected"),
+    [
+        (["Wasmachine", "laundry_care_washer_program_cotton"], "washer"),
+        (["Droger", "laundry_care_dryer_program_cotton"], "dryer"),
+        (["Was-droog", "laundry_care_washer_dryer_program_mix"], "washer_dryer"),
+        (["Vaatwasser", "dishcare_dishwasher_program_eco_50"], "dishwasher"),
+        (["Oven", "cooking_oven_program_heating_mode_hot_air"], "oven"),
+        (["Koffie", "consumer_products_coffee_maker_program_beverage_espresso"], "coffee_maker"),
+        (["F4WV (DEVICE_WASHER)"], "washer"),
+        (["Tumble dryer"], "dryer"),
+        (["Unknown thing"], None),
+    ],
+)
+def test_guess_device_class(texts, expected) -> None:
+    from custom_components.appliance.discovery import guess_device_class
+
+    assert guess_device_class(texts) == expected

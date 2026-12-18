@@ -25,6 +25,19 @@ jobs:
           # Not in home-assistant/brands (yet).
           ignore: brands
 
+  icons:
+    name: Icons exist in MDI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm pack @mdi/svg --silent >/dev/null && tar xzf mdi-svg-*.tgz
+          missing=0
+          for icon in $(grep -oh '"mdi:[a-z0-9-]*"' custom_components/appliance/icons.json | tr -d '"' | sort -u); do
+            [ -f "package/svg/${icon#mdi:}.svg" ] || { echo "Missing: $icon"; missing=1; }
+          done
+          exit $missing
+
   tests:
     name: Tests
     runs-on: ubuntu-latest
