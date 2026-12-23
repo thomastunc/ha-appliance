@@ -7,7 +7,7 @@
   if (window.__applianceFrontendLoaded) return;
   window.__applianceFrontendLoaded = true;
 
-  const VERSION = "0.4.0";
+  const VERSION = "0.4.1";
   const F = {
     START: 1, PAUSE: 2, RESUME: 4, STOP: 8, SELECT_PROGRAM: 16, PROGRESS: 32,
     TARGET_TEMPERATURE: 64, CURRENT_TEMPERATURE: 128, DELAYED_START: 256, TURN_ON_OFF: 512,
@@ -1087,10 +1087,12 @@
     if (!line) {
       line = document.createElement("div");
       line.className = "appliance-line";
-      line.style.cssText = "position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none";
+      line.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none";
       line.innerHTML = `<div style="position:absolute;left:0;bottom:0;height:3px;background:var(--tile-color);transition:width 1s linear"></div>`;
       haCard.append(line);
     }
+    // Follow the card's rounded corners. `inherit` doesn't: a slotted element inherits from the slot.
+    line.style.borderRadius = getComputedStyle(haCard).borderRadius;
     line.firstElementChild.style.width = `${Math.min(100, Math.max(0, pct))}%`;
   };
   const colourTile = (card) => {
