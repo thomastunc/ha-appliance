@@ -7,7 +7,7 @@
   if (window.__applianceFrontendLoaded) return;
   window.__applianceFrontendLoaded = true;
 
-  const VERSION = "0.3.0";
+  const VERSION = "0.4.0";
   const F = {
     START: 1, PAUSE: 2, RESUME: 4, STOP: 8, SELECT_PROGRAM: 16, PROGRESS: 32,
     TARGET_TEMPERATURE: 64, CURRENT_TEMPERATURE: 128, DELAYED_START: 256, TURN_ON_OFF: 512,
@@ -22,7 +22,7 @@
       options: "Options", temperature: "Temperature", target: "Target", current: "Now",
       delayed_start: "Start in", now: "Now", door: "Door", remote_start: "Remote start",
       allowed: "Allowed", not_allowed: "Off on the appliance", finish: "Ready at", elapsed: "Elapsed",
-      remaining: "Remaining", left: "left", entities: "Linked entities", settings: "Settings",
+      remaining: "Remaining", left: "left", entities: "Linked entities", settings: "Settings", history: "History",
       close: "Close", open: "Open", closed: "Closed", locked: "Locked", no_program: "No program",
       remote_hint: "Remote start is off. Press the remote start button on the appliance first.",
       program_locked: "The program can't be changed while it runs.", min: "min", h: "h",
@@ -35,7 +35,7 @@
       options: "Opties", temperature: "Temperatuur", target: "Ingesteld", current: "Nu",
       delayed_start: "Start over", now: "Direct", door: "Deur", remote_start: "Start op afstand",
       allowed: "Toegestaan", not_allowed: "Uit op het apparaat", finish: "Klaar om", elapsed: "Verstreken",
-      remaining: "Resterend", left: "nog", entities: "Gekoppelde entiteiten", settings: "Instellingen",
+      remaining: "Resterend", left: "nog", entities: "Gekoppelde entiteiten", settings: "Instellingen", history: "Geschiedenis",
       close: "Sluiten", open: "Open", closed: "Dicht", locked: "Vergrendeld", no_program: "Geen programma",
       remote_hint: "Start op afstand staat uit. Druk eerst op de knop voor start op afstand op het apparaat.",
       program_locked: "Het programma kan niet gewijzigd worden terwijl het loopt.", min: "min", h: "u",
@@ -56,7 +56,8 @@
     stop: "M18,18H6V6H18V18Z",
     power: "M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13",
     close: "M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",
-    cog: "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z",
+    cog: "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z",
+    history: "M9 17H7V10H9V17M13 17H11V7H13V17M17 17H15V13H17V17M19 19H5V5H19V19.1M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3Z",
     minus: "M19,13H5V11H19V13Z",
     plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
     alert: "M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z",
@@ -70,8 +71,6 @@
   };
   const icon = (name, size = 24) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="currentColor" d="${MDI[name] || MDI.appliance}"/></svg>`;
-  const classIcon = (dc) =>
-    ({ dishwasher: "dishwasher", oven: "stove", microwave: "stove", cooktop: "stove", washer: "washer", dryer: "washer", washer_dryer: "washer" })[dc] || "appliance";
 
   // ---------------------------------------------------------------- helpers
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -148,6 +147,20 @@
     const prefix = appliance.attributes.friendly_name;
     if (prefix && name.startsWith(prefix + " ")) name = name.slice(prefix.length + 1);
     return name.replace(/^./, (c) => c.toUpperCase());
+  };
+
+  const areaName = (hass, entityId) => {
+    const entity = hass.entities?.[entityId];
+    const area = entity?.area_id || hass.devices?.[entity?.device_id]?.area_id;
+    return hass.areas?.[area]?.name || "";
+  };
+
+  const RELATIVE_UNITS = [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
+  const fmtAgo = (hass, iso) => {
+    const seconds = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
+    const [unitName, size] = RELATIVE_UNITS.find(([, n]) => seconds >= n) || RELATIVE_UNITS[3];
+    return new Intl.RelativeTimeFormat(hass?.locale?.language || "en", { numeric: "auto" })
+      .format(-Math.floor(seconds / size), unitName);
   };
 
   const remainingSeconds = (s) => {
@@ -409,8 +422,8 @@
            background: var(--ha-dialog-surface-background, var(--card-background-color, var(--ha-card-background, #fff)));
            color: var(--primary-text-color); border-radius: var(--ha-dialog-border-radius, 28px);
            box-shadow: 0 8px 32px rgba(0,0,0,.28); animation: pop .2s ease-out; transition: transform .2s, opacity .2s; }
-    .handle { display: none; justify-content: center; padding: 10px 0 2px; cursor: grab; touch-action: none; }
-    .handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--secondary-text-color); opacity: .4; }
+    .handle { display: none; position: absolute; inset: 0 0 auto; height: 16px; justify-content: center; align-items: center; cursor: grab; touch-action: none; }
+    .handle span { width: 40px; height: 4px; border-radius: 2px; background: var(--divider-color, rgba(128,128,128,.4)); }
     .content { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     :host(.closing) .scrim { opacity: 0; }
     :host(.closing) .dlg { opacity: 0; transform: scale(.97); }
@@ -421,22 +434,25 @@
              border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px);
              animation: up .28s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -4px 24px rgba(0,0,0,.2); }
       .handle { display: flex; }
-      header { padding-top: 4px; touch-action: none; }
+      header { padding: 0 4px !important; touch-action: none; }
       :host(.closing) .dlg { opacity: 1; transform: translateY(100%); transition: transform .22s ease-in; }
     }
     @keyframes fade { from { opacity: 0 } }
     @keyframes pop { from { opacity: 0; transform: scale(.96) } }
     @keyframes up { from { transform: translateY(100%) } }
-    header { display: flex; align-items: center; gap: 12px; padding: 16px 12px 8px 20px; flex: none; }
-    header .ic { color: var(--ap-color); display: flex; transition: color .2s; }
-    header .ic.idle { color: var(--state-inactive-color, var(--secondary-text-color)); }
-    header .ic ha-state-icon { --mdc-icon-size: 28px; }
-    header .tt { flex: 1; min-width: 0; }
-    header h2 { margin: 0; font-size: 20px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    header p { margin: 2px 0 0; color: var(--secondary-text-color); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hb { background: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--secondary-text-color); flex: none; }
+    /* The same bar as Home Assistant's own more-info: close, area and name, actions. */
+    header { display: flex; align-items: center; min-height: 68px; padding: 0 8px; flex: none; }
+    header .tt { flex: 1; min-width: 0; min-height: 48px; padding: 10px 4px; display: flex; flex-direction: column; justify-content: center; }
+    header h2, header p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header h2 { font-size: 20px; line-height: 24px; font-weight: 500; }
+    header p { font-size: 14px; line-height: 20px; color: var(--secondary-text-color); }
+    .hb { background: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: inherit; flex: none; }
     .hb:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
-    .body { padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+    .state { text-align: center; }
+    .state p { margin: 0; }
+    .state .st { font-size: 36px; line-height: 1.2; font-weight: 400; }
+    .state .ch { font-size: 16px; line-height: 1.6; font-weight: 500; padding: 4px 0; }
+    .body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
     .hero { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 4px; }
     .ring { position: relative; width: 200px; height: 200px; }
     .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -686,8 +702,6 @@
       if (!force && this.shadowRoot.activeElement?.matches?.("input")) { this._tick(hass, s); return; }
       this._sig = sig;
       this._header.innerHTML = this._renderHeader(hass, s);
-      const si = this._header.querySelector("ha-state-icon");
-      if (si) { si.hass = hass; si.stateObj = real; }
       const scroll = this._content.scrollTop;
       this._content.innerHTML = this._renderBody(hass, s);
       this._content.scrollTop = scroll;
@@ -698,17 +712,25 @@
     _tick(hass, s) {
       const el = this.shadowRoot.querySelector("[data-live=remaining]");
       if (el) el.textContent = fmtDuration(hass, remainingSeconds(s));
+      const ago = this.shadowRoot.querySelector("[data-live=changed]");
+      if (ago) ago.textContent = fmtAgo(hass, s.last_changed);
     }
 
     _renderHeader(hass, s) {
-      const a = s.attributes;
-      const program = a.program ? programLabel(hass, s, a.program) : "";
-      const headIcon = customElements.get("ha-state-icon") ? `<ha-state-icon></ha-state-icon>` : icon(classIcon(a.device_class), 28);
-      const sub = [stateLabel(hass, s), isActive(s) ? program : ""].filter(Boolean).join(" · ");
-      return `<span class="ic ${isActive(s) ? "" : "idle"}">${headIcon}</span>
-        <div class="tt"><h2>${esc(a.friendly_name || s.entity_id)}</h2><p>${esc(sub)}</p></div>
-        <button class="hb" data-settings title="${esc(t(hass, "settings"))}">${icon("cog", 22)}</button>
-        <button class="hb" data-close title="${esc(t(hass, "close"))}">${icon("close", 22)}</button>`;
+      const area = areaName(hass, s.entity_id);
+      const button = (action, ic) =>
+        `<button class="hb" data-${action} title="${esc(t(hass, action))}" aria-label="${esc(t(hass, action))}">${icon(ic)}</button>`;
+      return `${button("close", "close")}
+        <div class="tt">${area ? `<p>${esc(area)}</p>` : ""}<h2>${esc(s.attributes.friendly_name || s.entity_id)}</h2></div>
+        ${hass.config?.components?.includes("history") ? button("history", "history") : ""}
+        ${hass.user?.is_admin === false ? "" : button("settings", "cog")}`;
+    }
+
+    _state(hass, s) {
+      const program = isActive(s) && s.attributes.program ? programLabel(hass, s, s.attributes.program) : "";
+      return `<div class="state"><p class="st">${esc(stateLabel(hass, s))}</p>${program
+        ? `<p class="ch">${esc(program)}</p>`
+        : `<p class="ch" data-live="changed">${esc(fmtAgo(hass, s.last_changed))}</p>`}</div>`;
     }
 
     _renderBody(hass, s) {
@@ -716,6 +738,7 @@
       const active = isActive(s);
       const off = s.state === "off";
       return `<div class="body">
+        ${this._state(hass, s)}
         ${this._hero(hass, s)}
         ${(a.active_alerts || []).map((id) => `<div class="alert">${icon("alert", 20)}<span>${esc(entityName(hass, s, id))}</span></div>`).join("")}
         ${(a.active_notices || []).map((id) => `<div class="alert notice">${icon("bell", 20)}<span>${esc(entityName(hass, s, id))}</span></div>`).join("")}
@@ -732,16 +755,13 @@
 
     _hero(hass, s) {
       const a = s.attributes;
-      const active = isActive(s) || s.state === "finished";
-      if (active && has(s, F.PROGRESS)) {
-        const pct = s.state === "finished" ? 100 : progressPct(s) ?? 0;
+      if (isActive(s) && has(s, F.PROGRESS)) {
+        const pct = progressPct(s) ?? 0;
         const r = 88, c = 2 * Math.PI * r;
         const rem = remainingSeconds(s);
         const finish = a.finish_time ? fmtTime(hass, new Date(a.finish_time)) : null;
         const temp = a.current_temperature != null;
-        const center = s.state === "finished"
-          ? `<div class="big">✓</div><div class="sub">${esc(stateLabel(hass, s))}</div>`
-          : temp
+        const center = temp
           ? `<div class="big">${Math.round(a.current_temperature)}${esc(unit(s))}</div>
              <div class="sub">${a.target_temperature != null ? esc(`→ ${Math.round(a.target_temperature)}${unit(s)}`) : ""}</div>
              ${rem != null ? `<div class="sub">${esc(t(hass, "left"))} <span data-live="remaining">${esc(fmtDuration(hass, rem))}</span></div>` : ""}`
@@ -749,18 +769,13 @@
           ? `<div class="big" data-live="remaining">${esc(fmtDuration(hass, rem))}</div>
              <div class="sub">${finish ? esc(`${t(hass, "finish")} ${finish}`) : ""}</div>
              <div class="sub">${pct}%</div>`
-          : `<div class="big">${pct}%</div><div class="sub">${esc(stateLabel(hass, s))}</div>`;
+          : `<div class="big">${pct}%</div>`;
         return `<div class="hero"><div class="ring">
           <svg viewBox="0 0 200 200" width="200" height="200">
             <circle cx="100" cy="100" r="${r}" fill="none" stroke="color-mix(in srgb, var(--ap-color) 18%, transparent)" stroke-width="12"/>
             <circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--ap-color)" stroke-width="12" stroke-linecap="round"
               stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}" style="transition: stroke-dashoffset .6s"/>
           </svg><div class="c">${center}</div></div></div>`;
-      }
-      if (a.current_temperature != null) {
-        const target = a.target_temperature != null && s.state !== "off"
-          ? `${t(hass, "target")} ${Math.round(this._pendingTemp ?? a.target_temperature)}${unit(s)}` : stateLabel(hass, s);
-        return `<div class="hero"><div class="big">${Math.round(a.current_temperature)}${esc(unit(s))}</div><div class="sub">${esc(target)}</div></div>`;
       }
       return "";
     }
@@ -869,6 +884,9 @@
     _info(hass, s) {
       const a = s.attributes;
       const rows = [];
+      if (a.current_temperature != null && !(isActive(s) && has(s, F.PROGRESS))) {
+        rows.push([t(hass, "temperature"), `${Math.round(a.current_temperature)} ${unit(s)}`]);
+      }
       if (a.door) rows.push([t(hass, "door"), t(hass, a.door)]);
       if (a.remote_start_allowed != null) rows.push([t(hass, "remote_start"), t(hass, a.remote_start_allowed ? "allowed" : "not_allowed")]);
       if (a.finish_time && isActive(s)) rows.push([t(hass, "finish"), fmtTime(hass, new Date(a.finish_time))]);
@@ -902,7 +920,9 @@
       const id = s.entity_id;
       const real = () => getHass().states[id];
       $("[data-close]").forEach((el) => el.addEventListener("click", () => this.close()));
-      $("[data-settings]").forEach((el) => el.addEventListener("click", () => { this.close({ keepHistory: true }); openRealMoreInfo(id, "settings"); }));
+      for (const view of ["history", "settings"]) {
+        $(`[data-${view}]`).forEach((el) => el.addEventListener("click", () => { this.close({ keepHistory: true }); openRealMoreInfo(id, view); }));
+      }
       $("[data-more]").forEach((el) => el.addEventListener("click", () => { this.close({ keepHistory: true }); openRealMoreInfo(el.dataset.more); }));
       $("details").forEach((el) => el.addEventListener("toggle", () => { this._entitiesOpen = el.open; }));
 
