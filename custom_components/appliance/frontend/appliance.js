@@ -7,7 +7,7 @@
   if (window.__applianceFrontendLoaded) return;
   window.__applianceFrontendLoaded = true;
 
-  const VERSION = "0.2.2";
+  const VERSION = "0.3.0";
   const F = {
     START: 1, PAUSE: 2, RESUME: 4, STOP: 8, SELECT_PROGRAM: 16, PROGRESS: 32,
     TARGET_TEMPERATURE: 64, CURRENT_TEMPERATURE: 128, DELAYED_START: 256, TURN_ON_OFF: 512,
@@ -1052,18 +1052,35 @@
   // Tile cards: Home Assistant only colours the icon for domains it knows, and
   // treats every state but "off" as active. Colour appliance tiles ourselves:
   // the type's colour (or the card's own `color:`) while a program runs, grey
-  // otherwise. If the tile card changes, this quietly does nothing.
+  // otherwise. A thin line along the bottom shows how far the program is. If the
+  // tile card changes, this quietly does nothing.
   const NAMED = ["primary", "accent", "red", "pink", "purple", "deep-purple", "indigo", "blue", "light-blue", "cyan",
     "teal", "green", "light-green", "lime", "yellow", "amber", "orange", "deep-orange", "brown", "light-grey", "grey",
     "dark-grey", "blue-grey", "black", "white", "disabled"];
   const cssColor = (c) => (NAMED.includes(c) ? `var(--${c}-color)` : c);
+  const drawLine = (card, haCard, s) => {
+    let line = haCard.querySelector(":scope > .appliance-line");
+    const pct = isActive(s) && has(s, F.PROGRESS) ? progressPct(s) : null;
+    // The progress feature already shows it, and bigger.
+    const feature = (card._config.features || []).some((f) => f?.type === "custom:appliance-progress");
+    if (pct == null || feature) { line?.remove(); return; }
+    if (!line) {
+      line = document.createElement("div");
+      line.className = "appliance-line";
+      line.style.cssText = "position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none";
+      line.innerHTML = `<div style="position:absolute;left:0;bottom:0;height:3px;background:var(--tile-color);transition:width 1s linear"></div>`;
+      haCard.append(line);
+    }
+    line.firstElementChild.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  };
   const colourTile = (card) => {
     const id = card._config?.entity;
     if (!id || !id.startsWith("appliance.")) return;
     const s = card.hass?.states?.[id];
     const haCard = card.shadowRoot?.querySelector("ha-card");
-    if (!s || !haCard) return;
-    if (s.state === "unavailable") return;
+    if (!haCard) return;
+    drawLine(card, haCard, s);
+    if (!s || s.state === "unavailable") return;
     const lit = isActive(s) || s.state === "finished" || s.state === "error";
     const colour = s.state === "error"
       ? "var(--error-color)"
