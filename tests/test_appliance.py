@@ -306,3 +306,47 @@ async def test_icon_follows_type_and_state(hass: HomeAssistant) -> None:
     assert icon_for(None, "off") == "mdi:power-plug"
     assert icon_for("dishwasher", "error") == "mdi:dishwasher-alert"
     assert icon_for("unknown_type", "running") == "mdi:power-plug"
+
+
+async def test_upgrade_moves_the_entity_off_the_double_device(hass: HomeAssistant) -> None:
+    """Versions before 0.4.2 ended up on a device of their own."""
+    device_id = await _dishwasher(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    entry = MockConfigEntry(domain=DOMAIN, title="Vaatwasser", data={"source_device": device_id}, unique_id=device_id)
+    entry.add_to_hass(hass)
+    double = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, "double")}, name="Vaatwasser")
+    old = entities.async_get_or_create(
+        DOMAIN, DOMAIN, entry.entry_id, config_entry=entry, device_id=double.id, suggested_object_id="vaatwasser"
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entities.async_get(old.entity_id).device_id == device_id
+    assert devices.async_get(double.id) is None
+    assert devices.async_get(device_id) is not None
+
+
+async def test_source_device_that_home_assistant_split(hass: HomeAssistant, monkeypatch) -> None:
+    """The stored ID is then that of the former, shared device."""
+    device_id = await _dishwasher(hass)
+    lookup = er.async_entries_for_device
+    monkeypatch.setattr(
+        er, "async_entries_for_device",
+        lambda reg, dev, include_disabled_entities=False: lookup(reg, device_id if dev == "former" else dev, include_disabled_entities),
+    )  # fmt: skip
+    entry = MockConfigEntry(domain=DOMAIN, title="Vaatwasser", data={"source_device": "former"}, unique_id="former")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert er.async_get(hass).async_get("appliance.vaatwasser").device_id == device_id
+    assert hass.states.get("appliance.vaatwasser").state == "ready"
+
+
+async def test_own_device_is_kept_without_a_source_device(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.x", "running")
+    entry = MockConfigEntry(domain=DOMAIN, title="Los", data={"source_device": None}, options={"status": "sensor.x"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    device_id = er.async_get(hass).async_get("appliance.los").device_id
+    assert dr.async_get(hass).async_get(device_id).name == "Los"

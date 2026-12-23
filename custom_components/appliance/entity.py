@@ -66,7 +66,7 @@ from .const import (
     ApplianceState,
     Role,
 )
-from .discovery import discover
+from .discovery import current_device_id, discover
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -227,7 +227,7 @@ class ApplianceEntity(Entity):
         self.hass = hass
         self._entry = entry
         conf = {**entry.data, **entry.options}
-        self._source_device: str | None = conf.get(CONF_SOURCE_DEVICE)
+        self._source_device = current_device_id(hass, conf.get(CONF_SOURCE_DEVICE))
         self._auto: bool = conf.get(CONF_AUTO_DISCOVER, True)
         self._explicit_roles = {
             Role(key): value
@@ -244,19 +244,21 @@ class ApplianceEntity(Entity):
         self.alerts: list[str] = []
         self.notices: list[str] = []
         self._unsub_states = None
-        self._attr_device_info = self._build_device_info(entry)
+        self._attach_to_device(entry)
         self._resolve()
 
     # ------------------------------------------------------------------ setup
 
-    def _build_device_info(self, entry: ConfigEntry) -> DeviceInfo:
+    def _attach_to_device(self, entry: ConfigEntry) -> None:
         if self._source_device and (
             device := dr.async_get(self.hass).async_get(self._source_device)
         ):
-            # Attach to the existing device so the entity shows up on its page
-            # and inherits its area.
-            return DeviceInfo(identifiers=set(device.identifiers))
-        return DeviceInfo(
+            # Link to the appliance's own device, so the entity shows up on its page
+            # and inherits its area. Device info with its identifiers would make a
+            # second device since Home Assistant allows one config entry per device.
+            self.device_entry = device
+            return
+        self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer="Appliance",

@@ -17,6 +17,7 @@ Whatever the user picks explicitly in the config flow always wins.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 import re
@@ -24,7 +25,7 @@ import re
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .const import CONTROL_OPTIONS, ApplianceDeviceClass, Role
+from .const import CONTROL_OPTIONS, DOMAIN, ApplianceDeviceClass, Role
 
 R = Role
 
@@ -245,6 +246,21 @@ def _by_device_class(found: Discovered, entry: er.RegistryEntry, hay: str) -> bo
     if entry.domain == "sensor" and dc == "temperature" and not re.search(r"target|setpoint|core", hay):
         return _assign(found, entry, (R.CURRENT_TEMPERATURE,))
     return False
+
+
+def current_device_id(hass: HomeAssistant, device_id: str | None) -> str | None:
+    """The device that holds the appliance's entities now.
+
+    Home Assistant split devices that were shared by integrations. The ID we stored
+    then stands for all parts, and entities can't be linked to it.
+    """
+    if not device_id:
+        return device_id
+    entries = er.async_entries_for_device(
+        er.async_get(hass), device_id, include_disabled_entities=True
+    )
+    holders = Counter(e.device_id for e in entries if e.platform != DOMAIN and e.device_id)
+    return holders.most_common(1)[0][0] if holders else device_id
 
 
 def discover(hass: HomeAssistant, device_id: str | None) -> Discovered:
