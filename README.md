@@ -90,7 +90,7 @@ What's possible is decided by the integration underneath: if it can't pause, nei
 | `custom:appliance-controls` | start, pause, resume, stop, on (only what can be done now) |
 | `custom:appliance-temperature` | target temperature, in steps of 5 (hidden while off) |
 
-The tile icon lights up while a program runs, in your theme's primary colour or the card's `color:`, and turns grey when it's done. A thin line along the bottom of the tile shows how far the program is, unless the tile has the progress feature.
+The tile icon lights up while a program runs, in your theme's primary colour or the card's `color:`, and turns grey when it's done. A thin line along the bottom of the tile shows how far the program is, and the text under the name says when it's ready: *Ready 15:11 · 21%*. Both are left out when the tile has the progress feature, and the text also when you set the tile's own `state_content`.
 
 **Dialog:** tapping an appliance anywhere in Home Assistant opens its own dialog. On a phone it is a sheet from the bottom, like Home Assistant's own: swipe it down, tap outside it or use the back gesture to close it. What you tap shows its result straight away while the appliance catches up, and goes back with a message if the appliance refuses. Only what can be done right now is shown. The program is one row that shows what is selected or running; tap it for a list with your recent programs on top, grouped into heating, microwave, grill, steam and special when there are many. It has a progress ring (with the oven temperature for ovens), programs, temperature, delayed start, program options and alerts. The cog opens Home Assistant's normal settings.
 
