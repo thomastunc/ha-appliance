@@ -7,7 +7,7 @@
   if (window.__applianceFrontendLoaded) return;
   window.__applianceFrontendLoaded = true;
 
-  const VERSION = "0.4.2";
+  const VERSION = "0.5.0";
   const F = {
     START: 1, PAUSE: 2, RESUME: 4, STOP: 8, SELECT_PROGRAM: 16, PROGRESS: 32,
     TARGET_TEMPERATURE: 64, CURRENT_TEMPERATURE: 128, DELAYED_START: 256, TURN_ON_OFF: 512,
@@ -21,7 +21,7 @@
       turn_on: "Turn on", turn_off: "Turn off", program: "Program", programs: "Programs",
       options: "Options", temperature: "Temperature", target: "Target", current: "Now",
       delayed_start: "Start in", now: "Now", door: "Door", remote_start: "Remote start",
-      allowed: "Allowed", not_allowed: "Off on the appliance", finish: "Ready at", elapsed: "Elapsed",
+      allowed: "Allowed", not_allowed: "Off on the appliance", finish: "Ready at", finish_short: "Ready {time}", elapsed: "Elapsed",
       remaining: "Remaining", left: "left", entities: "Linked entities", settings: "Settings", history: "History",
       close: "Close", open: "Open", closed: "Closed", locked: "Locked", no_program: "No program",
       remote_hint: "Remote start is off. Press the remote start button on the appliance first.",
@@ -34,7 +34,7 @@
       turn_on: "Aanzetten", turn_off: "Uitzetten", program: "Programma", programs: "Programma's",
       options: "Opties", temperature: "Temperatuur", target: "Ingesteld", current: "Nu",
       delayed_start: "Start over", now: "Direct", door: "Deur", remote_start: "Start op afstand",
-      allowed: "Toegestaan", not_allowed: "Uit op het apparaat", finish: "Klaar om", elapsed: "Verstreken",
+      allowed: "Toegestaan", not_allowed: "Uit op het apparaat", finish: "Klaar om", finish_short: "Klaar {time}", elapsed: "Verstreken",
       remaining: "Resterend", left: "nog", entities: "Gekoppelde entiteiten", settings: "Instellingen", history: "Geschiedenis",
       close: "Sluiten", open: "Open", closed: "Dicht", locked: "Vergrendeld", no_program: "Geen programma",
       remote_hint: "Start op afstand staat uit. Druk eerst op de knop voor start op afstand op het apparaat.",
@@ -1072,8 +1072,9 @@
   // Tile cards: Home Assistant only colours the icon for domains it knows, and
   // treats every state but "off" as active. Colour appliance tiles ourselves:
   // the type's colour (or the card's own `color:`) while a program runs, grey
-  // otherwise. A thin line along the bottom shows how far the program is. If the
-  // tile card changes, this quietly does nothing.
+  // otherwise. A thin line along the bottom shows how far the program is, and the
+  // second line of text says when it's ready. If the tile card changes, this
+  // quietly does nothing.
   const NAMED = ["primary", "accent", "red", "pink", "purple", "deep-purple", "indigo", "blue", "light-blue", "cyan",
     "teal", "green", "light-green", "lime", "yellow", "amber", "orange", "deep-orange", "brown", "light-grey", "grey",
     "dark-grey", "blue-grey", "black", "white", "disabled"];
@@ -1095,6 +1096,37 @@
     line.style.borderRadius = getComputedStyle(haCard).borderRadius;
     line.firstElementChild.style.width = `${Math.min(100, Math.max(0, pct))}%`;
   };
+  // What the second line of a tile says on top of (or instead of) the state.
+  const tileStatus = (hass, s) => {
+    if (!["running", "paused", "action_required"].includes(s?.state) || !has(s, F.PROGRESS)) return null;
+    const pct = progressPct(s);
+    const progress = pct != null ? `${pct}%` : "";
+    // Paused or waiting for you: the state matters, and the finish time no longer holds.
+    const finish = s.state === "running" && s.attributes.finish_time ? new Date(s.attributes.finish_time) : null;
+    if (finish && finish > Date.now()) {
+      // The lit icon already says it's running, and a tile on a phone has no room for both.
+      const text = [t(hass, "finish_short", { time: fmtTime(hass, finish) }), progress].filter(Boolean).join(" · ");
+      return { text, replace: true };
+    }
+    return progress ? { text: ` · ${progress}`, replace: false } : null;
+  };
+  const drawStatus = (card, s) => {
+    const display = card.shadowRoot.querySelector("state-display");
+    if (!display) return;
+    let el = display.parentNode.querySelector(":scope > .appliance-status");
+    // Someone who chose the content of the tile gets just that, and the progress feature already shows this.
+    const own = card._config.state_content
+      || (card._config.features || []).some((f) => f?.type === "custom:appliance-progress");
+    const status = own ? null : tileStatus(card.hass, s);
+    display.style.display = status?.replace ? "none" : "";
+    if (!status) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement("span");
+      el.className = "appliance-status";
+      display.after(el);
+    }
+    if (el.textContent !== status.text) el.textContent = status.text;
+  };
   const colourTile = (card) => {
     const id = card._config?.entity;
     if (!id || !id.startsWith("appliance.")) return;
@@ -1102,6 +1134,7 @@
     const haCard = card.shadowRoot?.querySelector("ha-card");
     if (!haCard) return;
     drawLine(card, haCard, s);
+    drawStatus(card, s);
     if (!s || s.state === "unavailable") return;
     const lit = isActive(s) || s.state === "finished" || s.state === "error";
     const colour = s.state === "error"
